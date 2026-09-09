@@ -1,0 +1,111 @@
+import os
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webview
+import streamlit.web.bootstrap as bootstrap
+
+
+def get_resource_path(relative_path):
+    # Get absolute path to resource, work for dev and for PyInstaller bundle.
+
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, relative_path)
+    return os.path.join(os.path.abspath("."), relative_path)
+
+
+def is_ollama_running():
+    # check if local ollama API server is active on port 11434.
+    try:
+        urllib.request.urlopen("http://localhost:11434/", timeout=1)
+        return True
+    except Exception:
+        return False
+
+
+def wait_for_server(url, timeout=15):
+    # Polls local web server until port 8501 responds.
+    start_time = time.time()
+    while time.time() - start_time < timeout:
+        try:
+            urllib.request.urlopen(url, timeout=1)
+            return True
+        except Exception:
+            time.sleep(0.5)
+    return False
+
+def run_streamlit():
+    # Runs Streamlit using internal bootstrap without CLI sys.exit triggers.
+    app_script_path = get_resource_path("app.py")
+
+    # Bypass signal handler setup to allow Streamlit execution in background thread
+    bootstrap._set_up_signal_handler = lambda server: None
+    
+    flag_options = {
+        "server.headless": True,
+        "server.port": 8501,
+        "server.address": "127.0.0.1",
+        "global.developmentMode": False,
+        "_is_running_with_streamlit": True
+    }
+    
+    bootstrap.load_config_options(flag_options=flag_options)
+    bootstrap.run(app_script_path, False, [], flag_options)
+
+def main ():
+    # Ensure Homebrew binary path is available to Python subprocesses
+    os.environ["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:{os.environ.get('PATH', '')}"
+
+    ollama_process = None
+    we_started_ollama = False
+
+    # Start Ollama if it is not currently running
+    if not is_ollama_running():
+        print("starting Ollama background service...")
+        ollama_process = subprocess.Popen(
+            ["ollama", "serve"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
+        we_started_ollama = True
+
+        # Wait up to 10 seconds for Ollama API to accept connections
+        for _ in range(10):
+            if is_ollama_running():
+                break
+            time.sleep(1)
+
+
+    # Launch Streamlit in a background daemon thread (no sub-processes spawned)
+    st_thread = threading.Thread(target=run_streamlit, daemon=True)
+    st_thread.start()    
+
+    # Wait for Streamlit server port to become active before opening window
+    print("Waiting for local server on port 8501...")
+    wait_for_server("http://127.0.0.1:8501")
+
+    # allow server time to initialize
+    time.sleep(2)
+
+    # create standalone macod desktop window
+    webview.create_window(
+        title="🤖 DAMN BOT",
+        url="http://localhost:8501",
+        width=1200,
+        height=800,
+        resizable=True
+    )
+
+    # start webview loop (blocks until window is closed)
+    webview.start()
+
+    # Process Cleanup on App Exit
+    print("Closing app and terminating backgroung processes....")
+    # Terminate Ollama daemon ONLY if this application started it
+    if we_started_ollama and ollama_process:
+        ollama_process.terminate()
+
+if __name__== "__main__":
+    main()

@@ -1,0 +1,17 @@
+# Virtual environment
+venv/
+env/
+
+# Python cache & build files
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+
+# macOS system files
+.DS_Store
+
+# Executables & Installers
+*.dmg
+*.app
