@@ -32,3 +32,12 @@ A privacy-focused, native macOS desktop AI application powered by local LLM infe
 2. **Pull the Model:** Run the following command in your terminal to download the Qwen 3.5 9B model:
    ```bash
    ollama pull qwen3.5:9b
+
+## Installation & Running from Source
+
+### 1. Clone the Repository
+   ```bash
+   git clone [https://github.com/nirmal1031/Mac-AI-Assistant.git](https://github.com/nirmal1031/Mac-AI-Assistant.git)
+   cd Mac-AI-Assistant
+
+      
