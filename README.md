@@ -36,8 +36,6 @@ A privacy-focused, native macOS desktop AI application powered by local LLM infe
 ## Installation & Running from Source
 
 ### 1. Clone the Repository
-   ```bash
-   git clone [https://github.com/nirmal1031/Mac-AI-Assistant.git](https://github.com/nirmal1031/Mac-AI-Assistant.git)
-   cd Mac-AI-Assistant
-
-      
+```bash
+git clone [https://github.com/nirmal1031/Mac-AI-Assistant.git](https://github.com/nirmal1031/Mac-AI-Assistant.git)
+cd Mac-AI-Assistant
