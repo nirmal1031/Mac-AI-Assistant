@@ -156,3 +156,38 @@ def test_admin_creates_an_account_and_sees_its_temporary_password_once():
     assert users.authenticate(database(), "drlee", temporary)["must_change_password"]
     app.run()
     assert not [s for s in app.success if "Temporary password" in s.value]  # not shown again
+
+
+def test_reset_goes_through_a_second_person_who_alone_sees_the_password():
+    """The Phase 6 review found one administrator could reset a doctor's password and use it."""
+    doctor_app, admin_app = new_app(), new_app()
+    sign_in(doctor_app, "doctor", "drlee")
+    sign_in(doctor_app, "doctor", "drkim")  # the approver
+    sign_in(admin_app, "admin")
+    admin_app.run()
+    admin_app.switch_page("medassist/ui/pages/settings.py").run()
+    admin_app.selectbox(key="edit_account").set_value("drlee").run()
+    press(admin_app, "Request password reset")
+    assert any("needs approval" in i.value for i in admin_app.info)
+    assert not [s for s in admin_app.success if "Temporary password" in s.value]  # the admin never sees it
+    assert not any(b.label == "Approve" for b in admin_app.button)  # and can't approve their own request
+
+    doctor_app.run()
+    doctor_app.switch_page("medassist/ui/pages/settings.py").run()
+    assert not any(s.value == "Accounts" for s in doctor_app.subheader)  # doctors approve, not manage
+    press(doctor_app, "Approve")
+    shown = [s.value for s in doctor_app.success if "Temporary password for **drlee**" in s.value]
+    assert shown
+    assert users.authenticate(database(), "drlee", shown[0].split("`")[1])["must_change_password"]
+
+    admin_app.run()
+    assert any("Reset password: **drlee** · approved by drkim" in m.value for m in admin_app.markdown)
+
+
+def test_nurses_see_no_approvals():
+    app = new_app()
+    sign_in(app, "nurse")
+    app.run()
+    app.switch_page("medassist/ui/pages/settings.py").run()
+    assert not app.exception
+    assert not any(s.value in ("Approvals", "Accounts") for s in app.subheader)
