@@ -91,22 +91,28 @@ class Library:
                 pass  # keyword search still works; embeddings can be added later
 
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        inserted = 0
         with self._lock, self._db:
             for doc, vector in zip(new, vectors):
-                self._db.execute(
-                    "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                # Another session may have stored the same document since the check above.
+                cursor = self._db.execute(
+                    "INSERT OR IGNORE INTO documents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (doc.doc_id, doc.kind, doc.title, doc.abstract, doc.authors, doc.venue,
                      doc.year, doc.url, now, vector),
                 )
-                self._db.execute(
-                    "INSERT INTO documents_fts (doc_id, title, abstract) VALUES (?, ?, ?)",
-                    (doc.doc_id, doc.title, doc.abstract),
-                )
+                if cursor.rowcount:
+                    inserted += 1
+                    self._db.execute(
+                        "INSERT INTO documents_fts (doc_id, title, abstract) VALUES (?, ?, ?)",
+                        (doc.doc_id, doc.title, doc.abstract),
+                    )
+            # Only link documents that still exist: a topic may have been removed meanwhile.
             self._db.executemany(
-                "INSERT OR IGNORE INTO document_topics VALUES (?, ?)",
-                [(d.doc_id, topic) for d in documents],
+                "INSERT OR IGNORE INTO document_topics SELECT ?, ? "
+                "WHERE EXISTS (SELECT 1 FROM documents WHERE doc_id = ?)",
+                [(d.doc_id, topic, d.doc_id) for d in documents],
             )
-        return len(new)
+        return inserted
 
     def remove_topic(self, topic):
         """Remove a topic, and every document that no other topic still needs."""
@@ -159,49 +165,55 @@ class Library:
             return [r[0] for r in self._db.execute(sql, args)]
 
     def _semantic_ranking(self, query, kind):
-        """Relevant doc ids by meaning, best first, or None if search by meaning isn't possible.
+        """(relevant doc ids by meaning, best first; query vector size), or (None, None).
 
-        None means there are no embeddings yet or the embedding model is unavailable; the
-        caller then relies on keywords alone.
+        None means search by meaning isn't possible — no usable embeddings, or the embedding
+        model is unavailable — and the caller relies on keywords alone. Only embeddings the
+        same size as the query's are compared: ones made by a previously configured model
+        are skipped (those documents stay keyword-searchable) rather than crashing search.
         """
-        sql, args = "SELECT doc_id, embedding FROM documents WHERE embedding IS NOT NULL", []
+        try:
+            query_vector = np.asarray(self._embed([query], kind="query")[0], dtype=np.float32)
+        except Exception:
+            return None, None
+        width = query_vector.size * 4  # bytes per stored float32 embedding of this model
+        sql, args = "SELECT doc_id, embedding FROM documents WHERE length(embedding) = ?", [width]
         if kind:
             sql += " AND kind = ?"
             args.append(kind)
         with self._lock:
             rows = self._db.execute(sql, args).fetchall()
         if not rows:
-            return None
-        try:
-            query_vector = self._embed([query], kind="query")[0]
-        except Exception:
-            return None
+            return None, None
         matrix = np.frombuffer(b"".join(r["embedding"] for r in rows), dtype=np.float32)
         scores = matrix.reshape(len(rows), -1) @ query_vector
         best = np.argsort(-scores)[:CANDIDATES_PER_METHOD]
-        return [rows[i]["doc_id"] for i in best if scores[i] >= self._min_similarity]
+        return [rows[i]["doc_id"] for i in best if scores[i] >= self._min_similarity], width
 
-    def _without_embeddings(self):
+    def _without_usable_embeddings(self, width):
         with self._lock:
-            return {r[0] for r in self._db.execute("SELECT doc_id FROM documents WHERE embedding IS NULL")}
+            return {r[0] for r in self._db.execute(
+                "SELECT doc_id FROM documents WHERE embedding IS NULL OR length(embedding) != ?", (width,))}
 
     def search(self, query, k=10, kind=None):
         """Return up to ``k`` Documents relevant to ``query``, best first.
 
         When search by meaning works, it decides *which* documents are relevant (similarity
         at least ``min_similarity``) and keyword matches only help order them, because
-        keywords alone match common words like "pain" in unrelated papers. Documents stored
-        without an embedding can still be found by keyword.
+        keywords alone match common words like "pain" in unrelated papers. Documents without
+        a usable embedding can still be found by keyword.
         """
         keyword = self._keyword_ranking(query, kind)
-        semantic = self._semantic_ranking(query, kind)
+        semantic, width = self._semantic_ranking(query, kind)
         if semantic is not None:
-            allowed = set(semantic) | self._without_embeddings()
+            allowed = set(semantic) | self._without_usable_embeddings(width)
             keyword = [doc_id for doc_id in keyword if doc_id in allowed]
 
         fused = {}
         for ranking in (keyword, semantic or []):
             for rank, doc_id in enumerate(ranking):
                 fused[doc_id] = fused.get(doc_id, 0.0) + 1.0 / (RRF_K + rank + 1)
-        best = sorted(fused, key=fused.get, reverse=True)[:k]
-        return [self.get(doc_id) for doc_id in best]
+        best = sorted(fused, key=fused.get, reverse=True)
+        # A document can be removed by another session between ranking and fetching.
+        found = (self.get(doc_id) for doc_id in best)
+        return [d for d in found if d is not None][:k]

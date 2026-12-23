@@ -85,3 +85,57 @@ def test_search_handles_punctuation_only_queries(library):
 def test_unrelated_documents_are_not_returned(library):
     library.add([PNEUMONIA, PE, RASH], "t")
     assert library.search("fracture of the wrist after a fall") == []
+
+
+def test_changing_embedding_model_does_not_break_search(tmp_path):
+    """Found by the Gemini PR audit: embeddings of a different size crashed search."""
+    path = tmp_path / "lib.db"
+    old_model = Library(path, embed=lambda texts, kind="document": fake_embed(texts, kind)[:, :128],
+                        min_similarity=0.2)
+    old_model.add([RASH], "old")
+    new_model = Library(path, embed=fake_embed, min_similarity=0.2)
+    new_model.add([PNEUMONIA], "new")
+
+    assert new_model.search("ringworm") == [RASH]          # old-size embedding: found by keyword
+    assert new_model.search("antibiotics pneumonia") == [PNEUMONIA]
+
+
+def test_search_skips_documents_removed_while_searching(library, monkeypatch):
+    """Found by the Gemini PR audit: a document removed mid-search came back as None."""
+    library.add([PNEUMONIA, PE], "t")
+    real_get = library.get
+    monkeypatch.setattr(library, "get", lambda doc_id: None if doc_id == "MED:1" else real_get(doc_id))
+    assert None not in library.search("pneumonia embolism")
+
+
+def test_concurrent_adds_of_the_same_document_do_not_fail(tmp_path):
+    """Found by the Gemini PR audit: two sessions adding the same new document collided."""
+    import threading
+
+    path = tmp_path / "lib.db"
+    first = Library(path, embed=fake_embed)
+    second = Library(path, embed=fake_embed)
+    barrier = threading.Barrier(2)
+
+    def slow_embed(texts, kind="document"):
+        barrier.wait(timeout=5)  # both sessions have decided the document is new
+        return fake_embed(texts, kind)
+
+    first._embed = second._embed = slow_embed
+    results, errors = [], []
+
+    def add(lib, topic):
+        try:
+            results.append(lib.add([PNEUMONIA], topic))
+        except Exception as e:
+            errors.append(e)
+
+    threads = [threading.Thread(target=add, args=(lib, t)) for lib, t in ((first, "a"), (second, "b"))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=10)
+
+    assert errors == []
+    assert sorted(results) == [0, 1]  # stored once
+    assert first.count() == 1 and sorted(first.topics()) == [("a", 1), ("b", 1)]
