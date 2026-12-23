@@ -1,0 +1,100 @@
+"""UI tests for the Symptom Check page, with Ollama mocked."""
+
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+APP = str(Path(__file__).resolve().parents[1] / "app.py")
+
+ASSESSMENT = {
+    "summary": "Acute chest pain in a middle-aged man.",
+    "possible_conditions": [
+        {"name": "Acute coronary syndrome", "likelihood": "high",
+         "supporting_findings": ["exertional chest pain"], "findings_against": []},
+        {"name": "Musculoskeletal chest pain", "likelihood": "low",
+         "supporting_findings": [], "findings_against": ["no chest wall tenderness"]},
+    ],
+    "red_flags": ["Chest pain with sweating"],
+    "visual_findings": [],
+    "follow_up_questions": ["Is the pain worse on exertion?"],
+    "suggested_next_steps": ["12-lead ECG", "Troponin"],
+}
+
+
+@pytest.fixture
+def page():
+    app = AppTest.from_file(APP, default_timeout=30)
+    app.run()
+    assert not app.exception
+    return app
+
+
+def analyze(page, text, ollama_reply=None, ollama_error=None):
+    page.text_area(key="symptom_text").set_value(text).run()
+    kwargs = {"side_effect": ollama_error} if ollama_error else {
+        "return_value": {"message": {"content": json.dumps(ollama_reply or ASSESSMENT)}}}
+    with patch("ollama.chat", **kwargs) as chat:
+        page.button[0].click().run()
+    assert not page.exception
+    return chat
+
+
+def all_text(elements):
+    return " ".join(e.value for e in elements)
+
+
+def test_analyze_is_disabled_without_symptoms(page):
+    assert page.button[0].disabled
+
+
+def test_assessment_is_rendered(page):
+    chat = analyze(page, "Chest pain on exertion with sweating, 55-year-old man")
+
+    chat.assert_called_once()
+    assert "Acute chest pain" in all_text(page.markdown)
+    labels = [e.label for e in page.expander]
+    assert labels == ["🔴 High · Acute coronary syndrome", "🟢 Low · Musculoskeletal chest pain"]
+    assert "12-lead ECG" in all_text(page.markdown)
+
+
+def test_rule_red_flags_show_first_even_if_model_misses_them(page):
+    calm = dict(ASSESSMENT, red_flags=[], possible_conditions=[])
+    analyze(page, "Crushing chest pain for 20 minutes", ollama_reply=calm)
+
+    assert "Chest pain: rule out a cardiac cause" in page.error[0].value
+
+
+def test_red_flags_still_show_when_ollama_is_down(page):
+    analyze(page, "sudden slurred speech", ollama_error=ConnectionError("refused"))
+
+    errors = all_text(page.error)
+    assert "Possible stroke" in errors
+    assert "Error communicating with Ollama" in errors
+
+
+def test_malformed_model_reply_shows_retry_message(page):
+    page.text_area(key="symptom_text").set_value("mild cough").run()
+    with patch("ollama.chat", return_value={"message": {"content": "not json"}}):
+        page.button[0].click().run()
+
+    assert not page.exception
+    assert "unexpected format" in page.error[0].value
+
+
+def test_deeper_reasoning_toggle_reaches_the_model(page):
+    page.toggle[0].set_value(True).run()
+    chat = analyze(page, "productive cough")
+    assert chat.call_args.kwargs["think"] is True
+
+
+def test_patient_context_is_sent_to_the_model(page):
+    page.number_input[0].set_value(45)
+    page.selectbox[0].set_value("Female")
+    page.text_input[0].set_value("2 days")
+    chat = analyze(page, "productive cough")
+
+    user_message = chat.call_args.kwargs["messages"][1]["content"]
+    assert user_message == "Age: 45\nSex: Female\nDuration: 2 days\nPresentation: productive cough"
