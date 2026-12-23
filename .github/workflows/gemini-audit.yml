@@ -28,19 +28,24 @@ jobs:
       - name: Run Gemini adversarial review
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
         run: |
-          gemini -p "You are an adversarial QA reviewer auditing a PR written by another coding agent.
-          Inspect pr.diff and focus ONLY on:
-          1. Logic bugs, off-by-one errors, null/boundary failures, and unhandled exceptions.
-          2. Race conditions, resource leaks, or unsafe defaults.
-          3. Broken contracts, hallucinated APIs, or mismatched types.
-          4. Missing edge-case tests.
-
-          Do NOT comment on style or formatting.
-          End with either: VERDICT: PASS or VERDICT: FAIL." > audit_report.md
+          {
+            echo "You are an adversarial QA reviewer auditing a PR written by another coding agent."
+            echo "Inspect the diff below and focus ONLY on:"
+            echo "1. Logic bugs, off-by-one errors, null/boundary failures, and unhandled exceptions."
+            echo "2. Race conditions, resource leaks, or unsafe defaults."
+            echo "3. Broken contracts, hallucinated APIs, or mismatched types."
+            echo "4. Missing edge-case tests."
+            echo ""
+            echo "Do NOT comment on style or formatting."
+            echo "End with either: VERDICT: PASS or VERDICT: FAIL."
+            echo ""
+            cat pr.diff
+          } | gemini --skip-trust -p "Audit the piped diff against the instructions." > audit_report.md
 
           cat audit_report.md
-
+          
       - name: Comment review on PR
         uses: actions/github-script@v7
         with:
