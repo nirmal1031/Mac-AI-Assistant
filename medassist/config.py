@@ -1,5 +1,8 @@
 """Settings shared across the app."""
 
+import os
+from pathlib import Path
+
 APP_NAME = "Medical AI Assistant"
 
 # Local Ollama model used for chat.
@@ -18,3 +21,16 @@ WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"
 WHISPER_SAMPLE_RATE = 16000
 # Longer recordings are refused before decoding (memory, and transcription would take ages).
 MAX_RECORDING_SECONDS = 10 * 60
+
+# Everything the app stores lives here. Tests point it at a temporary folder.
+DATA_DIR = Path(os.environ.get("MEDASSIST_DATA_DIR", Path.home() / "Library" / "Application Support" / "MedAssist"))
+LIBRARY_PATH = DATA_DIR / "library.db"
+
+# Local Ollama embedding model used to search the literature library by meaning.
+EMBED_MODEL = "nomic-embed-text"
+# Cosine similarity below which a document doesn't count as related. Calibrated for
+# nomic-embed-text on real Europe PMC abstracts: relevant matches scored 0.60-0.70 and
+# unrelated queries at most ~0.60; 0.62 already lost the only stroke match for a short query.
+MIN_SIMILARITY = 0.60
+# How many library documents are given to the model with each symptom assessment.
+SOURCES_PER_ASSESSMENT = 5
