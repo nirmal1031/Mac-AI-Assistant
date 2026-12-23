@@ -6,12 +6,19 @@ from pathlib import Path
 APP_NAME = "Medical AI Assistant"
 
 # Local Ollama model used for chat.
-MODEL = "qwen3.5:9b"
+MODEL = "qwen3.5:9b"  # never an Ollama ":cloud" model: those run on ollama.com, off this Mac
 
 DEFAULT_TEMPERATURE = 0.7
 # Ollama's own default is 2048 tokens; 8192 suits Apple Silicon unified memory.
 CONTEXT_WINDOW_OPTIONS = [2048, 4096, 8192, 16384, 32768]
 DEFAULT_CONTEXT_WINDOW = 8192
+# Most tokens a model answer may use (Ollama's num_predict), so a runaway answer stops instead
+# of running until the time limit (medassist.MODEL_TIMEOUT_SECONDS). Thinking counts towards
+# it. Measured in Phase 6 on qwen3.5:9b, M4/16 GB, 10-17 tokens/s: fast answers used 614-846
+# tokens, a deeper-reasoning answer 3,418. At ~17 tokens/s 8,192 is about 8 minutes, inside
+# the time limit, so a runaway gets the clearer "ran too long" message.
+MAX_ANSWER_TOKENS = 4096
+MAX_ANSWER_TOKENS_THINKING = 8192
 
 # Model used to read clinical images. Must have Ollama's "vision" capability.
 VISION_MODEL = MODEL

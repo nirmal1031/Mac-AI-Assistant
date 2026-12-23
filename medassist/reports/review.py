@@ -1,9 +1,9 @@
 """An AI review of a patient's record by the local model: decision support, never a diagnosis."""
 
-import ollama
 from pydantic import BaseModel, ValidationError
 
 from medassist import config
+from medassist.core import llm
 from medassist.reports.builder import as_text
 
 SYSTEM_PROMPT = """\
@@ -23,6 +23,9 @@ problems, recovery after illness, cardiovascular or metabolic risk), suggest exe
 rehabilitation to discuss, with type, intensity and frequency, and any precautions from the \
 record. Return [] when nothing in the record supports it. These are ideas for the clinician \
 to assess, not a prescription.
+- Never state or imply a diagnosis: don't write that the patient has a condition, that a \
+diagnosis is confirmed, or that something is definitely the cause. Phrase conditions as \
+possibilities to consider, and never reassure that a serious cause is ruled out.
 - Write for a clinician: concise, specific, standard clinical terms. Say when the record is \
 too thin to support a point.
 """
@@ -37,20 +40,23 @@ class RecordReview(BaseModel):
     rehabilitation_and_exercise: list[str]
 
 
-class ReviewError(Exception):
+class ReviewError(llm.ModelError):
     """The model's reply could not be turned into a RecordReview."""
 
 
 def review(report, *, temperature=0.2, num_ctx=config.DEFAULT_CONTEXT_WINDOW):
     """Ask the local model to review ``report`` (from builder.build_report). Returns a dict."""
-    response = ollama.chat(
-        model=config.MODEL,
-        messages=[{"role": "system", "content": SYSTEM_PROMPT},
-                  {"role": "user", "content": as_text(report)}],
-        format=RecordReview.model_json_schema(),
-        options={"temperature": temperature, "num_ctx": num_ctx},
-        think=False,
-    )
+    try:
+        response = llm.call_model(
+            model=config.MODEL,
+            messages=[{"role": "system", "content": SYSTEM_PROMPT},
+                      {"role": "user", "content": as_text(report)}],
+            format=RecordReview.model_json_schema(),
+            options={"temperature": temperature, "num_ctx": num_ctx},
+            think=False,
+        )
+    except llm.ModelError as e:
+        raise ReviewError(str(e)) from e
     try:
         result = RecordReview.model_validate_json(response["message"]["content"])
     except ValidationError as e:

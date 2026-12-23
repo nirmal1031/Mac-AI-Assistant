@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from medassist.auth.roles import ROLES
+from medassist.core import safety
 
 REVIEW_SECTIONS = (("Trends", "trends"), ("Needs attention", "concerns"),
                    ("Follow-up to consider", "suggested_follow_up"),
@@ -23,6 +24,8 @@ def show_report(report):
         with st.container(border=True):
             st.markdown(f"**AI review** · local model {review.get('model', '')} · decision support only, "
                         "not a diagnosis")
+            if claims := safety.check_output(review):
+                st.warning(safety.warning_for(claims), icon="⚠️")
             st.write(review["summary"])
             for title, key in REVIEW_SECTIONS:
                 if review.get(key):

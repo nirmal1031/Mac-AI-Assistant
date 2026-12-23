@@ -17,7 +17,7 @@ from pathlib import Path
 import sqlcipher3
 
 from medassist import config
-from medassist.auth.roles import require
+from medassist.auth.roles import can, require
 
 SEXES = ("Female", "Male", "Other", "Unknown")
 
@@ -261,6 +261,7 @@ class PatientDB:
         # sessions wait for the lock and write in their own audited transactions.
         return self._batch["thread"] == threading.get_ident()
 
+    @needs("import_synthetic")
     def audit_summary(self, action, entity, patient_id, detail):
         """Add one audit entry, e.g. to summarise a batch for a patient."""
         if self._in_my_batch():
@@ -495,7 +496,7 @@ class PatientDB:
         return self._write(
             "INSERT INTO reports (patient_id, created_at, created_by, title, content) VALUES (?, ?, ?, ?, ?)",
             (patient_id, _now(), self.user, title, json.dumps(content)),
-            {"action": "create", "entity": "report", "patient_id": patient_id, "detail": title},
+            {"action": "create", "entity": "report", "patient_id": patient_id, "detail": "health report"},
         )
 
     @needs("create_reports")
@@ -548,7 +549,14 @@ class PatientDB:
         if self.role is not None:
             require(self.role, "view_patients" if patient_id is not None else "view_audit_log")
         if patient_id is None:
-            return self._rows("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,))
+            rows = self._rows("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,))
+            if self.role is not None and not can(self.role, "view_patients"):
+                # Administrators see who did what to which record, never clinical detail
+                # (amendment reasons, file names, measurement names).
+                for row in rows:
+                    if row["patient_id"] is not None:
+                        row["detail"] = ""
+            return rows
         return self._rows("SELECT * FROM audit_log WHERE patient_id = ? ORDER BY id DESC LIMIT ?",
                           (str(patient_id), limit))
 

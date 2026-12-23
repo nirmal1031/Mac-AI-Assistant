@@ -6,6 +6,7 @@ import ollama
 from pydantic import BaseModel, ValidationError
 
 from medassist import config
+from medassist.core import llm
 
 SYSTEM_PROMPT = """\
 You are a clinical decision-support assistant used by doctors, nurses and allied health \
@@ -21,6 +22,9 @@ embolism, sepsis, acute coronary syndrome), even when they are less likely, and 
 - Always list any finding that needs urgent or emergency care in red_flags.
 - If images are provided, describe only what is visible in them under visual_findings; \
 say if image quality limits what can be seen.
+- Never state or imply a diagnosis: don't write that the patient has a condition, that a \
+diagnosis is confirmed, or that something is definitely the cause. Phrase conditions as \
+possibilities to consider, and never reassure that a serious cause is ruled out.
 - Write for a clinician: concise, specific, using standard clinical terms.
 - If numbered literature excerpts are provided, put in each condition's `sources` the numbers \
 of the excerpts that genuinely support it, and [] if none do. Never cite a number that was not \
@@ -49,7 +53,7 @@ class Assessment(BaseModel):
     suggested_next_steps: list[str]
 
 
-class AssessmentError(Exception):
+class AssessmentError(llm.ModelError):
     """The model's reply could not be turned into an Assessment."""
 
 
@@ -92,17 +96,21 @@ def assess(description, *, age=None, sex=None, duration=None, images=(), sources
     if images:
         user_message["images"] = list(images)
 
-    response = ollama.chat(
-        model=config.VISION_MODEL if images else config.MODEL,
-        messages=[{"role": "system", "content": SYSTEM_PROMPT}, user_message],
-        format=Assessment.model_json_schema(),
-        options={"temperature": temperature, "num_ctx": num_ctx},
-        think=deep_reasoning,
-    )
+    try:
+        response = llm.call_model(
+            model=config.VISION_MODEL if images else config.MODEL,
+            messages=[{"role": "system", "content": SYSTEM_PROMPT}, user_message],
+            format=Assessment.model_json_schema(),
+            options={"temperature": temperature, "num_ctx": num_ctx},
+            think=deep_reasoning,
+        )
+    except llm.ModelError as e:
+        raise AssessmentError(str(e)) from e
     try:
         result = Assessment.model_validate_json(response["message"]["content"])
     except ValidationError as e:
-        raise AssessmentError(f"The model returned an unexpected format: {e.error_count()} problem(s)") from e
+        raise AssessmentError(f"The model returned an unexpected format: {e.error_count()} problem(s). "
+                              "Please try again.") from e
 
     # Drop citations of excerpts that were never provided, and repeats.
     for condition in result.possible_conditions:
