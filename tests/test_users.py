@@ -24,8 +24,14 @@ def admin(db):
     return db.as_user("admin", "admin")
 
 
+def system(admin):
+    """The admin's name with system access: setup for tests that aren't about approval
+    (two-person approval has its own tests in test_account_approval.py)."""
+    return admin.as_user(admin.user, None)
+
+
 def make(admin, username="drjones", role="doctor", must_change=False):
-    return users.create_user(admin, username, "Dr Jones", role, PASSWORD, must_change=must_change)
+    return users.create_user(system(admin), username, "Dr Jones", role, PASSWORD, must_change=must_change)
 
 
 def test_only_an_argon2_hash_is_stored(db, admin):
@@ -125,7 +131,7 @@ def test_there_is_always_an_active_admin(admin):
     with pytest.raises(users.AuthError, match="at least one active administrator"):
         users.update_user(admin, "admin", role="doctor")
     make(admin, "second", role="admin")
-    users.update_user(admin, "admin", role="doctor")  # fine now: another admin remains
+    users.update_user(system(admin), "admin", role="doctor")  # fine now: another admin remains
 
 
 def test_only_admins_manage_accounts(db, admin):
@@ -141,7 +147,7 @@ def test_only_admins_manage_accounts(db, admin):
 
 def test_reset_password_forces_a_change(db, admin):
     make(admin)
-    users.reset_password(admin, "drjones", "temporary pass 123")
+    users.reset_password(system(admin), "drjones", "temporary pass 123")
     user = users.authenticate(db, "drjones", "temporary pass 123")
     assert user["must_change_password"]
     with pytest.raises(users.AuthError, match="different"):

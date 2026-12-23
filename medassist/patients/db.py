@@ -140,6 +140,21 @@ CREATE TABLE IF NOT EXISTS users (
     created_at           TEXT NOT NULL,
     last_login           TEXT
 );
+-- Account changes that could give someone access to patient records wait here until a second
+-- person approves them (medassist/auth/users.py). The temporary password is never stored.
+CREATE TABLE IF NOT EXISTS account_requests (
+    id             INTEGER PRIMARY KEY,
+    kind           TEXT NOT NULL,      -- create, reset_password, change_role, reactivate
+    username       TEXT NOT NULL COLLATE NOCASE,
+    display_name   TEXT,
+    role           TEXT,
+    requested_by   TEXT NOT NULL,
+    requested_at   TEXT NOT NULL,
+    status         TEXT NOT NULL DEFAULT 'pending',   -- pending, approved, rejected, cancelled
+    decided_by     TEXT,
+    decided_at     TEXT,
+    note           TEXT NOT NULL DEFAULT ''
+);
 CREATE INDEX IF NOT EXISTS observations_by_patient ON observations(patient_id, name, recorded_at);
 CREATE INDEX IF NOT EXISTS audit_by_patient ON audit_log(patient_id, at);
 """
