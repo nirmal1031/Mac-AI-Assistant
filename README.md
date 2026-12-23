@@ -48,8 +48,8 @@ A privacy-focused, native macOS desktop AI application powered by local LLM infe
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/nirmal1031/Mac-AI-Assistant.git
-cd Mac-AI-Assistant
+git clone https://github.com/nirmal1031/MedAssist.git
+cd MedAssist
 ```
 
 ### 2. Create a virtual environment and install dependencies
