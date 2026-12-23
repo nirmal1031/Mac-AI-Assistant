@@ -6,6 +6,8 @@ synthetic, and synthetic and real patients are never mixed in one database.
 """
 
 import base64
+import copy
+import functools
 import json
 import threading
 from contextlib import contextmanager
@@ -15,6 +17,7 @@ from pathlib import Path
 import sqlcipher3
 
 from medassist import config
+from medassist.auth.roles import require
 
 SEXES = ("Female", "Male", "Other", "Unknown")
 
@@ -107,6 +110,21 @@ CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS audit_log_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
+-- Accounts (see medassist/auth/users.py). Never deleted, only deactivated, so the audit
+-- log's user names always refer to a real account.
+CREATE TABLE IF NOT EXISTS users (
+    id                   INTEGER PRIMARY KEY,
+    username             TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    display_name         TEXT NOT NULL,
+    role                 TEXT NOT NULL,
+    password_hash        TEXT NOT NULL,     -- Argon2id; the password itself is never stored
+    active               INTEGER NOT NULL DEFAULT 1,
+    must_change_password INTEGER NOT NULL DEFAULT 0,
+    failed_attempts      INTEGER NOT NULL DEFAULT 0,
+    locked_until         TEXT,
+    created_at           TEXT NOT NULL,
+    last_login           TEXT
+);
 CREATE INDEX IF NOT EXISTS observations_by_patient ON observations(patient_id, name, recorded_at);
 CREATE INDEX IF NOT EXISTS audit_by_patient ON audit_log(patient_id, at);
 """
@@ -132,6 +150,22 @@ def _iso_date(value):
         raise PatientDBError(f"Not a valid date: {value!r}") from e
 
 
+def needs(permission):
+    """Method decorator: the acting user's role must have ``permission``.
+
+    A PatientDB opened directly (role None) is the system itself: imports, tests and the
+    login screen. The UI always works through ``as_user``, which sets a role.
+    """
+    def decorate(method):
+        @functools.wraps(method)
+        def checked(self, *args, **kwargs):
+            if self.role is not None:
+                require(self.role, permission)
+            return method(self, *args, **kwargs)
+        return checked
+    return decorate
+
+
 def age_on(birth_date, on=None):
     born, on = date.fromisoformat(birth_date), on or date.today()
     return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
@@ -142,6 +176,7 @@ class PatientDB:
         """Open (or create) the database at ``path`` with the hex ``key``."""
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.user = user or config.DEFAULT_USER
+        self.role = None  # None: system access; see as_user()
         # Re-entrant so a batch() can hold it across many writes.
         self._lock = threading.RLock()
         self._batch_thread = None  # ident of the thread running batch(), if any
@@ -158,6 +193,13 @@ class PatientDB:
 
     def close(self):
         self._db.close()
+
+    def as_user(self, username, role):
+        """A handle that acts as one signed-in user: their name goes in the audit log and
+        their role limits what they can do. It shares this connection and its lock."""
+        handle = copy.copy(self)
+        handle.user, handle.role, handle._batch_thread = username, role, None
+        return handle
 
     # --- Internals -----------------------------------------------------------
     def _rows(self, sql, args=()):
@@ -215,6 +257,7 @@ class PatientDB:
              None if patient_id is None else str(patient_id), detail),
         )
 
+    @needs("view_patients")
     def record_view(self, patient_id, detail="opened record"):
         """Log that the current user looked at a patient's record."""
         with self._lock, self._db:
@@ -227,6 +270,7 @@ class PatientDB:
     def has_synthetic_patients(self):
         return bool(self._rows("SELECT 1 FROM patients WHERE is_synthetic = 1 LIMIT 1"))
 
+    @needs("edit_records")
     def add_patient(self, first_name, last_name, birth_date, sex, notes="", *, is_synthetic=False,
                     external_id=None):
         first_name, last_name = first_name.strip(), last_name.strip()
@@ -247,6 +291,7 @@ class PatientDB:
             {"action": "create", "entity": "patient"},
         )
 
+    @needs("edit_records")
     def update_patient(self, patient_id, **fields):
         allowed = {"first_name", "last_name", "birth_date", "sex", "notes"}
         unknown = set(fields) - allowed
@@ -266,16 +311,19 @@ class PatientDB:
              "detail": "changed " + ", ".join(sorted(fields))},
         )
 
+    @needs("view_patients")
     def get_patient(self, patient_id):
         rows = self._rows("SELECT * FROM patients WHERE id = ?", (patient_id,))
         return rows[0] if rows else None
 
+    @needs("view_patients")
     def list_patients(self, search=""):
         like = f"%{search.strip()}%"
         return self._rows(
             "SELECT * FROM patients WHERE first_name || ' ' || last_name LIKE ? OR external_id LIKE ? "
             "ORDER BY last_name, first_name", (like, like))
 
+    @needs("delete_patients")
     def delete_patient(self, patient_id):
         """Delete a patient and everything recorded about them. The audit trail is kept."""
         patient = self.get_patient(patient_id)
@@ -286,6 +334,7 @@ class PatientDB:
             self._audit("delete", "patient", patient_id, patient_id, "deleted record and all its data")
 
     # --- Clinical records ----------------------------------------------------
+    @needs("edit_records")
     def add_encounter(self, patient_id, started_at, kind="", reason="", notes="", external_id=None):
         return self._write(
             "INSERT INTO encounters (patient_id, external_id, started_at, kind, reason, notes) VALUES (?, ?, ?, ?, ?, ?)",
@@ -293,6 +342,7 @@ class PatientDB:
             {"action": "create", "entity": "encounter", "patient_id": patient_id},
         )
 
+    @needs("edit_records")
     def add_symptom(self, patient_id, description, severity="", recorded_at=None, encounter_id=None):
         if not description.strip():
             raise PatientDBError("Describe the symptom")
@@ -302,6 +352,7 @@ class PatientDB:
             {"action": "create", "entity": "symptom", "patient_id": patient_id},
         )
 
+    @needs("edit_records")
     def add_observation(self, patient_id, name, value=None, unit="", value_text="", recorded_at=None,
                         encounter_id=None):
         return self._write(
@@ -311,6 +362,7 @@ class PatientDB:
             {"action": "create", "entity": "observation", "patient_id": patient_id, "detail": name},
         )
 
+    @needs("edit_records")
     def add_condition(self, patient_id, name, onset, resolved=None, encounter_id=None):
         return self._write(
             "INSERT INTO conditions (patient_id, encounter_id, name, onset, resolved) VALUES (?, ?, ?, ?, ?)",
@@ -318,6 +370,7 @@ class PatientDB:
             {"action": "create", "entity": "condition", "patient_id": patient_id},
         )
 
+    @needs("edit_records")
     def add_attachment(self, patient_id, filename, mime_type, data):
         return self._write(
             "INSERT INTO attachments (patient_id, filename, mime_type, data, added_at) VALUES (?, ?, ?, ?, ?)",
@@ -325,6 +378,7 @@ class PatientDB:
             {"action": "create", "entity": "attachment", "patient_id": patient_id, "detail": filename},
         )
 
+    @needs("save_assessments")
     def save_assessment(self, patient_id, presentation, result, model):
         """Store a Symptom Check result (a pydantic Assessment or a dict) on the patient's record."""
         result_json = result.model_dump_json() if hasattr(result, "model_dump_json") else json.dumps(result)
@@ -335,6 +389,7 @@ class PatientDB:
             {"action": "create", "entity": "assessment", "patient_id": patient_id},
         )
 
+    @needs("view_patients")
     def records(self, table, patient_id):
         """All rows of one patient-owned table for a patient, newest first."""
         if table not in PATIENT_TABLES:
@@ -344,15 +399,18 @@ class PatientDB:
         columns = "id, patient_id, filename, mime_type, added_at" if table == "attachments" else "*"
         return self._rows(f"SELECT {columns} FROM {table} WHERE patient_id = ? ORDER BY {order} DESC", (patient_id,))
 
+    @needs("view_patients")
     def get_attachment(self, attachment_id):
         rows = self._rows("SELECT * FROM attachments WHERE id = ?", (attachment_id,))
         return rows[0] if rows else None
 
+    @needs("view_patients")
     def observation_names(self, patient_id):
         return [r["name"] for r in self._rows(
             "SELECT DISTINCT name FROM observations WHERE patient_id = ? ORDER BY name", (patient_id,))]
 
     # --- Export and audit ----------------------------------------------------
+    @needs("export_patients")
     def export_patient(self, patient_id):
         """Everything about one patient as a JSON-ready dict (attachments base64-encoded)."""
         patient = self.get_patient(patient_id)
@@ -372,6 +430,9 @@ class PatientDB:
         return export
 
     def audit_log(self, patient_id=None, limit=500):
+        """One patient's audit trail (clinicians), or the whole log (administrators)."""
+        if self.role is not None:
+            require(self.role, "view_patients" if patient_id is not None else "view_audit_log")
         if patient_id is None:
             return self._rows("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,))
         return self._rows("SELECT * FROM audit_log WHERE patient_id = ? ORDER BY id DESC LIMIT ?",

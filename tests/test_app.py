@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from streamlit.testing.v1 import AppTest
+from tests.fakes import sign_in
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 OLLAMA_REPLY = {"message": {"content": "Hello from the model"}}
@@ -12,12 +13,12 @@ OLLAMA_REPLY = {"message": {"content": "Hello from the model"}}
 PLACEHOLDER_PAGES = {
     "reports": "Phase 5",
     "dashboard": "Phase 5",
-    "settings": "Phase 4b",
 }
 
 
 def open_app():
     app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app)
     app.run()
     assert not app.exception
     return app
@@ -89,5 +90,5 @@ def test_clear_chat_memory_empties_history(at):
         at.chat_input[0].set_value("hi").run()
     assert at.session_state["messages"]
 
-    at.sidebar.button[0].click().run()
+    next(b for b in at.sidebar.button if b.label == "Clear Chat Memory").click().run()
     assert at.session_state["messages"] == []

@@ -8,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 from medassist import config
 from medassist.patients import keystore
 from medassist.patients.db import PatientDB
+from tests.fakes import sign_in
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 PAGE = "medassist/ui/pages/patients.py"
@@ -30,6 +31,7 @@ def seed():
 
 def open_page():
     app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app)
     app.run()
     app.switch_page(PAGE).run()
     assert not app.exception
@@ -78,7 +80,7 @@ def test_opening_a_record_is_audited_once_per_session():
     app.run()
     app.run()
     views = [e for e in database().audit_log(jane) if e["action"] == "view"]
-    assert len(views) == 1 and views[0]["user"] == config.DEFAULT_USER
+    assert len(views) == 1 and views[0]["user"] == "test-doctor"  # the signed-in user, by name
 
 
 def test_add_a_symptom_and_a_measurement():
@@ -150,9 +152,13 @@ def test_a_locked_keychain_is_explained_not_a_crash(monkeypatch):
     import keyring
     from keyring.errors import KeyringLocked
 
+    app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app)  # the account exists; then the Keychain locks before the app opens the database
+
     def locked(service, account):
         raise KeyringLocked("locked")
 
     monkeypatch.setattr(keyring, "get_password", locked)
-    app = open_page()
+    app.run()
+    assert not app.exception
     assert any("Unlock it" in e.value for e in app.error)

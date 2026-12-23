@@ -29,8 +29,10 @@ LIBRARY_PATH = DATA_DIR / "library.db"
 PATIENTS_PATH = DATA_DIR / "patients.db"
 KEYCHAIN_SERVICE = "MedAssist patient database"
 
-# Recorded as the acting user in the audit log until logins arrive (Phase 4b).
-DEFAULT_USER = "local user"
+# Recorded as the acting user for system actions (no one signed in), e.g. tests and scripts.
+DEFAULT_USER = "system"
+# Signed-in users are signed out after this long without using the app.
+SESSION_TIMEOUT_MINUTES = 15
 
 # Local Ollama embedding model used to search the literature library by meaning.
 EMBED_MODEL = "nomic-embed-text"

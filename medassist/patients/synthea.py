@@ -9,6 +9,7 @@ import csv
 import re
 from pathlib import Path
 
+from medassist.auth.roles import require
 from medassist.patients.db import PatientDBError
 
 # LOINC code -> display name. Synthea's units are kept as given.
@@ -61,6 +62,8 @@ def import_csv(db, directory, max_patients=None):
     Every imported patient is marked synthetic. Patients already imported (same Synthea id)
     are skipped, so running the import twice is harmless.
     """
+    if db.role is not None:
+        require(db.role, "import_synthetic")
     known = {p["external_id"] for p in db.list_patients() if p["external_id"]}
     with db.batch():
         return _import(db, directory, max_patients, known)
