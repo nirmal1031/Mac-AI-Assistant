@@ -18,12 +18,13 @@ for package in ('mlx', 'mlx_whisper'):
 
 # Patient database: SQLCipher is a compiled extension, and keyring finds its macOS Keychain
 # backend through package metadata, so both are collected whole (metadata included).
-for package in ('sqlcipher3', 'keyring'):
+# argon2 (password hashing) calls into compiled code through cffi.
+for package in ('sqlcipher3', 'keyring', 'argon2', '_argon2_cffi_bindings'):
     pkg_datas, pkg_binaries, pkg_hidden = collect_all(package)
     datas += pkg_datas
     binaries += pkg_binaries
     hiddenimports += pkg_hidden
-hiddenimports.append('keyring.backends.macOS')
+hiddenimports += ['keyring.backends.macOS', '_cffi_backend']
 
 # Additional hidden imports required for runtime
 hiddenimports.extend([

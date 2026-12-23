@@ -8,6 +8,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from medassist import config
+from tests.fakes import sign_in
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
@@ -29,6 +30,7 @@ ASSESSMENT = {
 @pytest.fixture
 def page():
     app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app)
     app.run()
     assert not app.exception
     return app
@@ -115,6 +117,7 @@ def test_library_evidence_is_given_to_the_model_and_listed():
     cited = dict(ASSESSMENT, possible_conditions=[dict(ASSESSMENT["possible_conditions"][0], sources=[1])])
     with patch("medassist.rag.embeddings.embed", side_effect=fake_embed), patch.object(config, "MIN_SIMILARITY", 0.2):
         app = AppTest.from_file(APP, default_timeout=30)
+        sign_in(app)
         app.run()
         chat = analyze(app, "Chest pain on exertion with sweating", ollama_reply=cited)
 
@@ -148,8 +151,3 @@ def test_assessment_can_be_saved_to_a_patients_record(page):
     assert any(flag.startswith("Chest pain") for flag in stored["rule_flags"])
     assert stored["assessment"]["summary"] == ASSESSMENT["summary"]
     assert any("Saved to Jane Synthetic" in s.value for s in page.success)
-
-
-def test_symptom_check_never_creates_a_patient_database(page):
-    analyze(page, "Mild sore throat")
-    assert not config.PATIENTS_PATH.exists()

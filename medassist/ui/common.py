@@ -34,14 +34,19 @@ def get_patient_db():
     return _open_patient_db(str(config.PATIENTS_PATH), config.KEYCHAIN_SERVICE)
 
 
-def patient_db_exists():
-    """True once a patient database has been created; checking it opens nothing."""
-    from medassist import config
-    return config.PATIENTS_PATH.exists()
-
-
 def patient_label(patient):
     from medassist.patients.db import age_on
     synthetic = " · synthetic" if patient["is_synthetic"] else ""
     return (f"{patient['last_name']}, {patient['first_name']} — {patient['sex']}, "
             f"{age_on(patient['birth_date'])} y{synthetic}")
+
+
+def get_session_db():
+    """The patient database acting as the signed-in user (their name in the audit log, their
+    role's permissions enforced). Pages must use this, not get_patient_db()."""
+    user = st.session_state["user"]
+    return get_patient_db().as_user(user["username"], user["role"])
+
+
+def current_role():
+    return st.session_state["user"]["role"]
