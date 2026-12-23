@@ -22,7 +22,13 @@ embolism, sepsis, acute coronary syndrome), even when they are less likely, and 
 - If images are provided, describe only what is visible in them under visual_findings; \
 say if image quality limits what can be seen.
 - Write for a clinician: concise, specific, using standard clinical terms.
+- If numbered literature excerpts are provided, put in each condition's `sources` the numbers \
+of the excerpts that genuinely support it, and [] if none do. Never cite a number that was not \
+provided, and never cite an excerpt just because it mentions the condition's name.
 """
+
+# Each excerpt is cut to this many characters to keep the prompt within the context window.
+EXCERPT_CHARS = 1200
 
 
 class PossibleCondition(BaseModel):
@@ -30,6 +36,7 @@ class PossibleCondition(BaseModel):
     likelihood: Literal["high", "moderate", "low"]
     supporting_findings: list[str]
     findings_against: list[str]
+    sources: list[int]  # numbers of the literature excerpts that support this condition
 
 
 # Every field is required: with optional fields the model tends to leave lists out entirely.
@@ -58,16 +65,30 @@ def build_findings(description, *, age=None, sex=None, duration=None):
     return "\n".join(parts)
 
 
-def assess(description, *, age=None, sex=None, duration=None, images=(), deep_reasoning=False,
-           temperature=0.2, num_ctx=config.DEFAULT_CONTEXT_WINDOW):
+def format_sources(sources):
+    """Number the literature excerpts for the prompt, starting at [1]."""
+    lines = ["Literature excerpts (cite by number):"]
+    for number, doc in enumerate(sources, start=1):
+        label = "Patent" if doc.kind == "patent" else "Article"
+        year = f", {doc.year}" if doc.year else ""
+        lines.append(f"[{number}] {label}: {doc.title}{year}. {doc.abstract[:EXCERPT_CHARS]}")
+    return "\n".join(lines)
+
+
+def assess(description, *, age=None, sex=None, duration=None, images=(), sources=(),
+           deep_reasoning=False, temperature=0.2, num_ctx=config.DEFAULT_CONTEXT_WINDOW):
     """Ask the model for a structured assessment.
 
     ``images`` is a sequence of raw image bytes; when given, the vision model is used.
+    ``sources`` are library Documents given to the model as numbered excerpts to cite.
     ``deep_reasoning`` turns on the model's thinking mode: better differentials, but on an
     M4 with 16 GB it takes a few minutes rather than about one.
     Raises AssessmentError if the reply is not valid structured output.
     """
-    user_message = {"role": "user", "content": build_findings(description, age=age, sex=sex, duration=duration)}
+    content = build_findings(description, age=age, sex=sex, duration=duration)
+    if sources:
+        content += "\n\n" + format_sources(sources)
+    user_message = {"role": "user", "content": content}
     if images:
         user_message["images"] = list(images)
 
@@ -79,9 +100,14 @@ def assess(description, *, age=None, sex=None, duration=None, images=(), deep_re
         think=deep_reasoning,
     )
     try:
-        return Assessment.model_validate_json(response["message"]["content"])
+        result = Assessment.model_validate_json(response["message"]["content"])
     except ValidationError as e:
         raise AssessmentError(f"The model returned an unexpected format: {e.error_count()} problem(s)") from e
+
+    # Drop citations of excerpts that were never provided, and repeats.
+    for condition in result.possible_conditions:
+        condition.sources = sorted({n for n in condition.sources if 1 <= n <= len(sources)})
+    return result
 
 
 def supports_vision(model=config.VISION_MODEL):

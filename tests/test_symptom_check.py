@@ -13,9 +13,9 @@ ASSESSMENT = {
     "summary": "Acute chest pain in a middle-aged man.",
     "possible_conditions": [
         {"name": "Acute coronary syndrome", "likelihood": "high",
-         "supporting_findings": ["exertional chest pain"], "findings_against": []},
+         "supporting_findings": ["exertional chest pain"], "findings_against": [], "sources": []},
         {"name": "Musculoskeletal chest pain", "likelihood": "low",
-         "supporting_findings": [], "findings_against": ["no chest wall tenderness"]},
+         "supporting_findings": [], "findings_against": ["no chest wall tenderness"], "sources": []},
     ],
     "red_flags": ["Chest pain with sweating"],
     "visual_findings": [],
@@ -98,3 +98,31 @@ def test_patient_context_is_sent_to_the_model(page):
 
     user_message = chat.call_args.kwargs["messages"][1]["content"]
     assert user_message == "Age: 45\nSex: Female\nDuration: 2 days\nPresentation: productive cough"
+
+
+def test_library_evidence_is_given_to_the_model_and_listed():
+    from medassist import config
+    from medassist.rag.library import Library
+    from tests.fakes import doc, fake_embed
+
+    lib = Library(config.LIBRARY_PATH, embed=fake_embed)
+    lib.add([doc("MED:1", "Chest pain on exertion and acute coronary syndrome", "Exertional chest pain with sweating."),
+             doc("MED:2", "Ringworm in children", "Tinea capitis treatment.")], "t")
+    lib.close()
+
+    cited = dict(ASSESSMENT, possible_conditions=[dict(ASSESSMENT["possible_conditions"][0], sources=[1])])
+    with patch("medassist.rag.embeddings.embed", side_effect=fake_embed), patch.object(config, "MIN_SIMILARITY", 0.2):
+        app = AppTest.from_file(APP, default_timeout=30)
+        app.run()
+        chat = analyze(app, "Chest pain on exertion with sweating", ollama_reply=cited)
+
+    prompt = chat.call_args.kwargs["messages"][1]["content"]
+    assert "[1] Article: Chest pain on exertion and acute coronary syndrome" in prompt
+    assert "Ringworm" not in prompt
+    listing = all_text(app.markdown)
+    assert "Chest pain on exertion and acute coronary syndrome" in listing and "· cited" in listing
+
+
+def test_empty_library_suggests_adding_literature(page):
+    analyze(page, "productive cough")
+    assert "Literature page" in page.caption[-1].value

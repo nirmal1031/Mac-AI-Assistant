@@ -13,7 +13,6 @@ PLACEHOLDER_PAGES = {
     "patients": "Phase 4",
     "reports": "Phase 5",
     "dashboard": "Phase 5",
-    "literature": "Phase 3",
     "settings": "Phase 4b",
 }
 
