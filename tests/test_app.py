@@ -10,11 +10,6 @@ from tests.fakes import sign_in
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 OLLAMA_REPLY = {"message": {"content": "Hello from the model"}}
 
-PLACEHOLDER_PAGES = {
-    "reports": "Phase 5",
-    "dashboard": "Phase 5",
-}
-
 
 def open_app():
     app = AppTest.from_file(APP, default_timeout=30)
@@ -42,14 +37,6 @@ def test_assistant_page_defaults(at):
     assert at.title[0].value == "🩺 Medical AI Assistant"
     assert at.sidebar.slider[0].value == 0.7
     assert at.sidebar.select_slider[0].value == 8192
-
-
-@pytest.mark.parametrize("page,phase", PLACEHOLDER_PAGES.items())
-def test_placeholder_pages_load(page, phase):
-    app = open_app()
-    app.switch_page(f"medassist/ui/pages/{page}.py").run()
-    assert not app.exception
-    assert phase in app.info[0].value
 
 
 def test_chat_sends_history_and_slider_settings_to_ollama(at):

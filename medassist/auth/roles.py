@@ -16,6 +16,7 @@ PERMISSIONS = {
     # assess like other clinicians.
     "edit_records": CLINICIANS,          # patients, visits, symptoms, vitals, files, clinical notes
     "save_assessments": CLINICIANS,
+    "create_reports": CLINICIANS,        # build, save and download a patient's health report (PDF)
     "export_patients": {"doctor"},
     "delete_patients": {"doctor"},
     "import_synthetic": {"doctor"},
