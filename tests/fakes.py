@@ -29,3 +29,27 @@ def broken_embed(texts, kind="document"):
 def doc(doc_id, title, abstract="", kind="article", year=2024, venue="Test Journal"):
     return Document(doc_id, kind, title, abstract or title, "A. Author", venue, year,
                     f"https://example.org/{doc_id}")
+
+
+TEST_PASSWORD = "correct horse battery"
+
+
+def sign_in(app, role="doctor", username=None):
+    """Create an account with ``role`` in the test database and sign ``app`` in as it."""
+    import time
+
+    from medassist import config
+    from medassist.auth import users
+    from medassist.patients import keystore
+    from medassist.patients.db import PatientDB
+
+    username = username or f"test-{role}"
+    db = PatientDB(config.PATIENTS_PATH, keystore.get_or_create_key())
+    try:
+        account = users.get_user(db, username) or users.create_user(
+            db, username, f"Test {role.title()}", role, TEST_PASSWORD, must_change=False)
+    finally:
+        db.close()
+    app.session_state["user"] = account
+    app.session_state["last_activity"] = time.time()
+    return account

@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 from medassist import config
 from medassist.rag import europepmc
 from medassist.rag.library import Library
-from tests.fakes import doc, fake_embed
+from tests.fakes import doc, fake_embed, sign_in
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 PAGE = "medassist/ui/pages/literature.py"
@@ -28,6 +28,7 @@ def offline_embeddings():
 
 def open_page():
     app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app)
     app.run()
     app.switch_page(PAGE).run()
     assert not app.exception
