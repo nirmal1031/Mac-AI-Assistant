@@ -197,7 +197,9 @@ class PatientDB:
         self.role = None  # None: system access; see as_user()
         # Re-entrant so a batch() can hold it across many writes.
         self._lock = threading.RLock()
-        self._batch_thread = None  # ident of the thread running batch(), if any
+        # Shared by every as_user() handle (copy.copy keeps the same dict), so a handle made
+        # during a batch still sees it: ident of the thread running batch(), if any.
+        self._batch = {"thread": None}
         self._db = sqlcipher3.connect(str(path), check_same_thread=False)
         self._db.row_factory = sqlcipher3.Row
         self._db.execute(f"PRAGMA key = \"x'{_check_key(key)}'\"")
@@ -216,7 +218,7 @@ class PatientDB:
         """A handle that acts as one signed-in user: their name goes in the audit log and
         their role limits what they can do. It shares this connection and its lock."""
         handle = copy.copy(self)
-        handle.user, handle.role, handle._batch_thread = username, role, None
+        handle.user, handle.role = username, role
         return handle
 
     # --- Internals -----------------------------------------------------------
@@ -247,17 +249,17 @@ class PatientDB:
         Per-row audit entries are skipped; the caller records summaries with audit_summary().
         """
         with self._lock:
-            self._batch_thread = threading.get_ident()
+            self._batch["thread"] = threading.get_ident()
             try:
                 with self._db:
                     yield self
             finally:
-                self._batch_thread = None
+                self._batch["thread"] = None
 
     def _in_my_batch(self):
         # Only the thread that opened the batch (and holds the lock) may join it; other
         # sessions wait for the lock and write in their own audited transactions.
-        return self._batch_thread == threading.get_ident()
+        return self._batch["thread"] == threading.get_ident()
 
     def audit_summary(self, action, entity, patient_id, detail):
         """Add one audit entry, e.g. to summarise a batch for a patient."""
