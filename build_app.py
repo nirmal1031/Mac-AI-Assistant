@@ -1,10 +1,15 @@
-import os
 import subprocess
-import sys
 from PyInstaller.utils.hooks import collect_all
 
 # Automatically collect all data, binaries, and hidden imports for streamlit
 datas, binaries, hiddenimports = collect_all('streamlit')
+
+# On-device voice transcription: mlx ships Metal kernels as data files, so collect it whole.
+for package in ('mlx', 'mlx_whisper'):
+    pkg_datas, pkg_binaries, pkg_hidden = collect_all(package)
+    datas += pkg_datas
+    binaries += pkg_binaries
+    hiddenimports += pkg_hidden
 
 # Additional hidden imports required for runtime
 hiddenimports.extend([
@@ -16,6 +21,7 @@ hiddenimports.extend([
 ])
 
 cli_datas = [f"--add-data={src}:{dst}" for src, dst in datas]
+cli_datas += [f"--add-binary={src}:{dst}" for src, dst in binaries]
 cli_hidden = [f"--hidden-import={mod}" for mod in hiddenimports]
 
 # Streamlit runs app.py and the medassist pages as scripts, so they are bundled as
@@ -33,6 +39,9 @@ pyinstaller_cmd = [
     *cli_datas,
     *cli_hidden,
     "--copy-metadata=streamlit",
+    # mlx_whisper only uses torch in its model-conversion tool, never for transcription.
+    "--exclude-module=torch",
+    "--exclude-module=mlx_whisper.torch_whisper",
     "desktop.py"
 ]
 
