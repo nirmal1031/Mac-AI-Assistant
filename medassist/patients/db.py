@@ -1,0 +1,385 @@
+"""The encrypted patient database (SQLCipher: the whole file is AES-256 encrypted).
+
+Every read and change of a patient's record is written to an append-only audit log with
+the acting user, so access can be reviewed later. Records imported from Synthea are marked
+synthetic, and synthetic and real patients are never mixed in one database.
+"""
+
+import base64
+import json
+import threading
+from contextlib import contextmanager
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import sqlcipher3
+
+from medassist import config
+
+SEXES = ("Female", "Male", "Other", "Unknown")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS patients (
+    id           INTEGER PRIMARY KEY,
+    external_id  TEXT UNIQUE,          -- e.g. the Synthea patient id
+    first_name   TEXT NOT NULL,
+    last_name    TEXT NOT NULL,
+    birth_date   TEXT NOT NULL,        -- ISO date
+    sex          TEXT NOT NULL,
+    notes        TEXT NOT NULL DEFAULT '',
+    is_synthetic INTEGER NOT NULL DEFAULT 0,
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS encounters (
+    id          INTEGER PRIMARY KEY,
+    patient_id  INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    external_id TEXT UNIQUE,
+    started_at  TEXT NOT NULL,
+    kind        TEXT NOT NULL DEFAULT '',   -- e.g. ambulatory, emergency, inpatient
+    reason      TEXT NOT NULL DEFAULT '',
+    notes       TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS symptoms (
+    id           INTEGER PRIMARY KEY,
+    patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    encounter_id INTEGER REFERENCES encounters(id) ON DELETE SET NULL,
+    recorded_at  TEXT NOT NULL,
+    description  TEXT NOT NULL,
+    severity     TEXT NOT NULL DEFAULT ''   -- mild / moderate / severe
+);
+CREATE TABLE IF NOT EXISTS observations (
+    id           INTEGER PRIMARY KEY,
+    patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    encounter_id INTEGER REFERENCES encounters(id) ON DELETE SET NULL,
+    recorded_at  TEXT NOT NULL,
+    name         TEXT NOT NULL,             -- e.g. "Heart rate"
+    value        REAL,
+    value_text   TEXT NOT NULL DEFAULT '',
+    unit         TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS conditions (
+    id           INTEGER PRIMARY KEY,
+    patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    encounter_id INTEGER REFERENCES encounters(id) ON DELETE SET NULL,
+    name         TEXT NOT NULL,
+    onset        TEXT NOT NULL,
+    resolved     TEXT                       -- NULL while active
+);
+CREATE TABLE IF NOT EXISTS attachments (
+    id           INTEGER PRIMARY KEY,
+    patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    filename     TEXT NOT NULL,
+    mime_type    TEXT NOT NULL,
+    data         BLOB NOT NULL,
+    added_at     TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS assessments (
+    id           INTEGER PRIMARY KEY,
+    patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    created_at   TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    presentation TEXT NOT NULL,
+    result_json  TEXT NOT NULL,             -- the Assessment, as JSON
+    model        TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reports (
+    id           INTEGER PRIMARY KEY,
+    patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    created_at   TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    title        TEXT NOT NULL,
+    content      TEXT NOT NULL
+);
+-- Append-only: no code path updates or deletes rows. patient_id is kept as plain text so
+-- the trail survives deleting the patient.
+CREATE TABLE IF NOT EXISTS audit_log (
+    id         INTEGER PRIMARY KEY,
+    at         TEXT NOT NULL,
+    user       TEXT NOT NULL,
+    action     TEXT NOT NULL,               -- view / create / update / delete / export / import
+    entity     TEXT NOT NULL,
+    entity_id  TEXT,
+    patient_id TEXT,
+    detail     TEXT NOT NULL DEFAULT ''
+);
+CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_log_no_delete BEFORE DELETE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
+CREATE INDEX IF NOT EXISTS observations_by_patient ON observations(patient_id, name, recorded_at);
+CREATE INDEX IF NOT EXISTS audit_by_patient ON audit_log(patient_id, at);
+"""
+
+# Tables whose rows belong to one patient, in the order an export lists them.
+PATIENT_TABLES = ("encounters", "symptoms", "observations", "conditions", "attachments", "assessments", "reports")
+
+
+class PatientDBError(Exception):
+    """The database could not be opened (wrong key) or a request was invalid."""
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _iso_date(value):
+    if isinstance(value, date):
+        return value.isoformat()
+    try:
+        return date.fromisoformat(str(value)).isoformat()
+    except ValueError as e:
+        raise PatientDBError(f"Not a valid date: {value!r}") from e
+
+
+def age_on(birth_date, on=None):
+    born, on = date.fromisoformat(birth_date), on or date.today()
+    return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
+
+
+class PatientDB:
+    def __init__(self, path, key, user=None):
+        """Open (or create) the database at ``path`` with the hex ``key``."""
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.user = user or config.DEFAULT_USER
+        # Re-entrant so a batch() can hold it across many writes.
+        self._lock = threading.RLock()
+        self._batch_thread = None  # ident of the thread running batch(), if any
+        self._db = sqlcipher3.connect(str(path), check_same_thread=False)
+        self._db.row_factory = sqlcipher3.Row
+        self._db.execute(f"PRAGMA key = \"x'{_check_key(key)}'\"")
+        try:
+            self._db.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        except sqlcipher3.DatabaseError as e:
+            self._db.close()
+            raise PatientDBError("The patient database can't be opened with this key.") from e
+        self._db.execute("PRAGMA foreign_keys = ON")
+        self._db.executescript(SCHEMA)
+
+    def close(self):
+        self._db.close()
+
+    # --- Internals -----------------------------------------------------------
+    def _rows(self, sql, args=()):
+        with self._lock:
+            return [dict(r) for r in self._db.execute(sql, args)]
+
+    def _write(self, sql, args, audit):
+        """Run one statement and its audit entry in a single transaction; return lastrowid.
+
+        Inside batch() the statement joins the batch's transaction and is audited by the
+        batch's summary entries instead of one entry per row.
+        """
+        if self._in_my_batch():
+            return self._db.execute(sql, args).lastrowid
+        with self._lock, self._db:
+            row_id = self._db.execute(sql, args).lastrowid
+            entry = {**audit, "entity_id": audit.get("entity_id", row_id)}
+            if entry["entity"] == "patient":
+                entry.setdefault("patient_id", row_id)
+            self._audit(**entry)
+            return row_id
+
+    @contextmanager
+    def batch(self):
+        """Group many writes into one transaction (all or nothing), e.g. for an import.
+
+        Per-row audit entries are skipped; the caller records summaries with audit_summary().
+        """
+        with self._lock:
+            self._batch_thread = threading.get_ident()
+            try:
+                with self._db:
+                    yield self
+            finally:
+                self._batch_thread = None
+
+    def _in_my_batch(self):
+        # Only the thread that opened the batch (and holds the lock) may join it; other
+        # sessions wait for the lock and write in their own audited transactions.
+        return self._batch_thread == threading.get_ident()
+
+    def audit_summary(self, action, entity, patient_id, detail):
+        """Add one audit entry, e.g. to summarise a batch for a patient."""
+        if self._in_my_batch():
+            self._audit(action, entity, patient_id, patient_id, detail)
+        else:
+            with self._lock, self._db:
+                self._audit(action, entity, patient_id, patient_id, detail)
+
+    def _audit(self, action, entity, entity_id=None, patient_id=None, detail=""):
+        self._db.execute(
+            "INSERT INTO audit_log (at, user, action, entity, entity_id, patient_id, detail) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (_now(), self.user, action, entity, None if entity_id is None else str(entity_id),
+             None if patient_id is None else str(patient_id), detail),
+        )
+
+    def record_view(self, patient_id, detail="opened record"):
+        """Log that the current user looked at a patient's record."""
+        with self._lock, self._db:
+            self._audit("view", "patient", patient_id, patient_id, detail)
+
+    # --- Patients ------------------------------------------------------------
+    def has_real_patients(self):
+        return bool(self._rows("SELECT 1 FROM patients WHERE is_synthetic = 0 LIMIT 1"))
+
+    def has_synthetic_patients(self):
+        return bool(self._rows("SELECT 1 FROM patients WHERE is_synthetic = 1 LIMIT 1"))
+
+    def add_patient(self, first_name, last_name, birth_date, sex, notes="", *, is_synthetic=False,
+                    external_id=None):
+        first_name, last_name = first_name.strip(), last_name.strip()
+        if not first_name or not last_name:
+            raise PatientDBError("First and last name are required")
+        if sex not in SEXES:
+            raise PatientDBError(f"Sex must be one of {', '.join(SEXES)}")
+        # Synthetic and real records must never share a database.
+        if is_synthetic and self.has_real_patients():
+            raise PatientDBError("This database holds real patients; synthetic records can't be added to it.")
+        if not is_synthetic and self.has_synthetic_patients():
+            raise PatientDBError("This is a synthetic development database; real patients can't be added to it.")
+        now = _now()
+        return self._write(
+            "INSERT INTO patients (external_id, first_name, last_name, birth_date, sex, notes, "
+            "is_synthetic, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (external_id, first_name, last_name, _iso_date(birth_date), sex, notes, int(is_synthetic), now, now),
+            {"action": "create", "entity": "patient"},
+        )
+
+    def update_patient(self, patient_id, **fields):
+        allowed = {"first_name", "last_name", "birth_date", "sex", "notes"}
+        unknown = set(fields) - allowed
+        if unknown:
+            raise PatientDBError(f"Can't update {', '.join(sorted(unknown))}")
+        if "sex" in fields and fields["sex"] not in SEXES:
+            raise PatientDBError(f"Sex must be one of {', '.join(SEXES)}")
+        if "birth_date" in fields:
+            fields["birth_date"] = _iso_date(fields["birth_date"])
+        if not fields:
+            return
+        assignments = ", ".join(f"{name} = ?" for name in fields)
+        self._write(
+            f"UPDATE patients SET {assignments}, updated_at = ? WHERE id = ?",
+            (*fields.values(), _now(), patient_id),
+            {"action": "update", "entity": "patient", "entity_id": patient_id, "patient_id": patient_id,
+             "detail": "changed " + ", ".join(sorted(fields))},
+        )
+
+    def get_patient(self, patient_id):
+        rows = self._rows("SELECT * FROM patients WHERE id = ?", (patient_id,))
+        return rows[0] if rows else None
+
+    def list_patients(self, search=""):
+        like = f"%{search.strip()}%"
+        return self._rows(
+            "SELECT * FROM patients WHERE first_name || ' ' || last_name LIKE ? OR external_id LIKE ? "
+            "ORDER BY last_name, first_name", (like, like))
+
+    def delete_patient(self, patient_id):
+        """Delete a patient and everything recorded about them. The audit trail is kept."""
+        patient = self.get_patient(patient_id)
+        if not patient:
+            raise PatientDBError("No such patient")
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM patients WHERE id = ?", (patient_id,))
+            self._audit("delete", "patient", patient_id, patient_id, "deleted record and all its data")
+
+    # --- Clinical records ----------------------------------------------------
+    def add_encounter(self, patient_id, started_at, kind="", reason="", notes="", external_id=None):
+        return self._write(
+            "INSERT INTO encounters (patient_id, external_id, started_at, kind, reason, notes) VALUES (?, ?, ?, ?, ?, ?)",
+            (patient_id, external_id, str(started_at), kind, reason, notes),
+            {"action": "create", "entity": "encounter", "patient_id": patient_id},
+        )
+
+    def add_symptom(self, patient_id, description, severity="", recorded_at=None, encounter_id=None):
+        if not description.strip():
+            raise PatientDBError("Describe the symptom")
+        return self._write(
+            "INSERT INTO symptoms (patient_id, encounter_id, recorded_at, description, severity) VALUES (?, ?, ?, ?, ?)",
+            (patient_id, encounter_id, str(recorded_at or _now()), description.strip(), severity),
+            {"action": "create", "entity": "symptom", "patient_id": patient_id},
+        )
+
+    def add_observation(self, patient_id, name, value=None, unit="", value_text="", recorded_at=None,
+                        encounter_id=None):
+        return self._write(
+            "INSERT INTO observations (patient_id, encounter_id, recorded_at, name, value, value_text, unit) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (patient_id, encounter_id, str(recorded_at or _now()), name, value, value_text, unit),
+            {"action": "create", "entity": "observation", "patient_id": patient_id, "detail": name},
+        )
+
+    def add_condition(self, patient_id, name, onset, resolved=None, encounter_id=None):
+        return self._write(
+            "INSERT INTO conditions (patient_id, encounter_id, name, onset, resolved) VALUES (?, ?, ?, ?, ?)",
+            (patient_id, encounter_id, name, str(onset), None if resolved is None else str(resolved)),
+            {"action": "create", "entity": "condition", "patient_id": patient_id},
+        )
+
+    def add_attachment(self, patient_id, filename, mime_type, data):
+        return self._write(
+            "INSERT INTO attachments (patient_id, filename, mime_type, data, added_at) VALUES (?, ?, ?, ?, ?)",
+            (patient_id, filename, mime_type, data, _now()),
+            {"action": "create", "entity": "attachment", "patient_id": patient_id, "detail": filename},
+        )
+
+    def save_assessment(self, patient_id, presentation, result, model):
+        """Store a Symptom Check result (a pydantic Assessment or a dict) on the patient's record."""
+        result_json = result.model_dump_json() if hasattr(result, "model_dump_json") else json.dumps(result)
+        return self._write(
+            "INSERT INTO assessments (patient_id, created_at, created_by, presentation, result_json, model) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (patient_id, _now(), self.user, presentation, result_json, model),
+            {"action": "create", "entity": "assessment", "patient_id": patient_id},
+        )
+
+    def records(self, table, patient_id):
+        """All rows of one patient-owned table for a patient, newest first."""
+        if table not in PATIENT_TABLES:
+            raise PatientDBError(f"Unknown table {table!r}")
+        order = {"encounters": "started_at", "conditions": "onset", "attachments": "added_at",
+                 "assessments": "created_at", "reports": "created_at"}.get(table, "recorded_at")
+        columns = "id, patient_id, filename, mime_type, added_at" if table == "attachments" else "*"
+        return self._rows(f"SELECT {columns} FROM {table} WHERE patient_id = ? ORDER BY {order} DESC", (patient_id,))
+
+    def get_attachment(self, attachment_id):
+        rows = self._rows("SELECT * FROM attachments WHERE id = ?", (attachment_id,))
+        return rows[0] if rows else None
+
+    def observation_names(self, patient_id):
+        return [r["name"] for r in self._rows(
+            "SELECT DISTINCT name FROM observations WHERE patient_id = ? ORDER BY name", (patient_id,))]
+
+    # --- Export and audit ----------------------------------------------------
+    def export_patient(self, patient_id):
+        """Everything about one patient as a JSON-ready dict (attachments base64-encoded)."""
+        patient = self.get_patient(patient_id)
+        if not patient:
+            raise PatientDBError("No such patient")
+        export = {"exported_at": _now(), "exported_by": self.user, "patient": patient}
+        for table in PATIENT_TABLES:
+            rows = self._rows(f"SELECT * FROM {table} WHERE patient_id = ?", (patient_id,))
+            for row in rows:
+                if table == "attachments":
+                    row["data"] = base64.b64encode(row["data"]).decode()
+                if table == "assessments":
+                    row["result"] = json.loads(row.pop("result_json"))
+            export[table] = rows
+        with self._lock, self._db:
+            self._audit("export", "patient", patient_id, patient_id, "full record exported")
+        return export
+
+    def audit_log(self, patient_id=None, limit=500):
+        if patient_id is None:
+            return self._rows("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,))
+        return self._rows("SELECT * FROM audit_log WHERE patient_id = ? ORDER BY id DESC LIMIT ?",
+                          (str(patient_id), limit))
+
+
+def _check_key(key):
+    """Only a 64-character hex key is accepted, so it can be inlined in the PRAGMA safely."""
+    if not isinstance(key, str) or len(key) != 64 or any(c not in "0123456789abcdefABCDEF" for c in key):
+        raise PatientDBError("The database key must be 64 hexadecimal characters")
+    return key

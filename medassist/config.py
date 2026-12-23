@@ -25,6 +25,12 @@ MAX_RECORDING_SECONDS = 10 * 60
 # Everything the app stores lives here. Tests point it at a temporary folder.
 DATA_DIR = Path(os.environ.get("MEDASSIST_DATA_DIR", Path.home() / "Library" / "Application Support" / "MedAssist"))
 LIBRARY_PATH = DATA_DIR / "library.db"
+# Encrypted with SQLCipher; the key lives in the macOS Keychain (see patients/keystore.py).
+PATIENTS_PATH = DATA_DIR / "patients.db"
+KEYCHAIN_SERVICE = "MedAssist patient database"
+
+# Recorded as the acting user in the audit log until logins arrive (Phase 4b).
+DEFAULT_USER = "local user"
 
 # Local Ollama embedding model used to search the literature library by meaning.
 EMBED_MODEL = "nomic-embed-text"

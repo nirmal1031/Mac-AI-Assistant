@@ -9,6 +9,7 @@ A privacy-focused, native macOS desktop AI application powered by local LLM infe
 * **100% Private & Local Inference:** Powered by Ollama running open-weights models (`qwen3.5:9b`) locally on your machine.
 * **Symptom Check:** Describe a presentation by text, voice or photo and get decision support: emergency warnings, ranked possible conditions with findings for and against, next questions and next steps. Never a diagnosis.
 * **Offline Literature Library:** Download journal articles and patents by topic from Europe PMC (PubMed, PubMed Central, European patents), then search them offline. Symptom Check cites the papers that support each condition.
+* **Encrypted Patient Records:** Patients, visits, symptoms, vitals and labs (with charts), files, and saved Symptom Check results, in a SQLCipher-encrypted database whose key stays in the macOS Keychain. Every view and change is audit-logged. Development uses synthetic patients from [Synthea](https://synthetichealth.github.io/synthea/) only.
 * **Native Desktop Experience:** Runs as a standalone macOS application via `pywebview` rather than forcing open browser tabs.
 * **Configurable Model Parameters:** Adjust temperature, top-p, and context windows dynamically inside the sidebar UI.
 * **Nothing Leaves Your Mac:** All text processing, chat history, and prompt handling stay on your device; the app makes no calls to outside services.

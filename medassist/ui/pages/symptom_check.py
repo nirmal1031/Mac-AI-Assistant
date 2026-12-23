@@ -2,7 +2,9 @@ import streamlit as st
 
 from medassist import config
 from medassist.core import assessment, red_flags
-from medassist.ui.common import get_library
+from medassist.patients.db import PatientDBError
+from medassist.patients.keystore import KeystoreError
+from medassist.ui.common import get_library, get_patient_db, patient_db_exists, patient_label
 from medassist.voice import transcribe
 
 LIKELIHOOD_BADGE = {"high": "🔴 High", "moderate": "🟠 Moderate", "low": "🟢 Low"}
@@ -61,7 +63,8 @@ deep_reasoning = st.toggle(
 if st.button("Analyze", type="primary", disabled=not st.session_state["symptom_text"].strip()):
     description = st.session_state["symptom_text"]
     result = {"flags": red_flags.screen(description), "assessment": None, "error": None, "notice": None,
-              "sources": []}
+              "sources": [], "presentation": description, "context": {"age": age, "sex": sex, "duration": duration},
+              "saved_to": None}
 
     # Evidence comes from the local library only; the description is never searched online.
     try:
@@ -136,3 +139,29 @@ if result:
             st.markdown(f"**[{number}]** [{doc.title}]({doc.url}) — {where}{year}{mark}")
     elif a:
         st.caption("Add articles and patents on the Literature page to get answers backed by cited evidence.")
+
+    # --- Save to a patient's record ----------------------------------------
+    # Only offered once a patient database exists; visiting this page never creates one.
+    if a and patient_db_exists():
+        try:
+            patients = (db := get_patient_db()).list_patients()
+        except (KeystoreError, PatientDBError) as e:
+            st.warning(f"Can't open patient records to save this assessment: {e}")
+            patients = []
+        if result["saved_to"]:
+            st.success(f"Saved to {result['saved_to']}'s record.")
+        elif patients:
+            st.subheader("Save to a patient's record")
+            by_id = {p["id"]: p for p in patients}
+            chosen = st.selectbox("Patient", list(by_id), index=None, placeholder="Choose a patient",
+                                  format_func=lambda i: patient_label(by_id[i]), key="save_patient")
+            if st.button("Save assessment", disabled=chosen is None, key="save_assessment"):
+                context = ", ".join(f"{k}: {v}" for k, v in result["context"].items() if v not in (None, ""))
+                presentation = result["presentation"] + (f" ({context})" if context else "")
+                db.save_assessment(chosen, presentation, {
+                    "rule_flags": [f"{f.name}: {f.action}" for f in result["flags"]],
+                    "assessment": a.model_dump(),
+                    "sources": [{"doc_id": d.doc_id, "title": d.title, "url": d.url} for d in result["sources"]],
+                }, model=config.MODEL)
+                result["saved_to"] = f"{by_id[chosen]['first_name']} {by_id[chosen]['last_name']}"
+                st.rerun()
