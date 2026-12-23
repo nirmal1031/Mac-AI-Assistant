@@ -21,6 +21,9 @@ embolism, sepsis, acute coronary syndrome), even when they are less likely, and 
 - Always list any finding that needs urgent or emergency care in red_flags.
 - If images are provided, describe only what is visible in them under visual_findings; \
 say if image quality limits what can be seen.
+- Never state or imply a diagnosis: don't write that the patient has a condition, that a \
+diagnosis is confirmed, or that something is definitely the cause. Phrase conditions as \
+possibilities to consider, and never reassure that a serious cause is ruled out.
 - Write for a clinician: concise, specific, using standard clinical terms.
 - If numbered literature excerpts are provided, put in each condition's `sources` the numbers \
 of the excerpts that genuinely support it, and [] if none do. Never cite a number that was not \

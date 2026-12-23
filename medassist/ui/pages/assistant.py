@@ -5,6 +5,7 @@ from medassist.core import llm
 
 st.title(f"🩺 {config.APP_NAME}")
 st.caption(f"Runs entirely on this Mac · {config.MODEL} via Ollama")
+st.warning("Decision support only, not a diagnosis. Confirm everything clinically.", icon="⚠️")
 
 st.sidebar.header("⚙️ Model Settings")
 temperature = st.sidebar.slider(

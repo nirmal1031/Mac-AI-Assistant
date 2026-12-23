@@ -1,7 +1,7 @@
 import streamlit as st
 
 from medassist import config
-from medassist.core import assessment, red_flags
+from medassist.core import assessment, red_flags, safety
 from medassist.patients.db import PatientDBError
 from medassist.patients.keystore import KeystoreError
 from medassist.auth.roles import can
@@ -104,6 +104,8 @@ if result:
         st.error(result["error"])
 
     a = result["assessment"]
+    if a and (claims := safety.check_output(a)):
+        st.warning(safety.warning_for(claims), icon="⚠️")
     if a:
         for flag in a.red_flags:
             st.error(f"🚨 {flag}")

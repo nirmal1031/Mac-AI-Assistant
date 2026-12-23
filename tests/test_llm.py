@@ -11,7 +11,7 @@ def test_chat_passes_options_and_strips_extra_message_keys():
     assert reply == "hello"
     chat.assert_called_once_with(
         model="qwen3.5:9b",
-        messages=[{"role": "user", "content": "hi"}],
+        messages=[{"role": "system", "content": llm.SYSTEM_PROMPT}, {"role": "user", "content": "hi"}],
         options={"temperature": 0.2, "num_ctx": 2048},
     )
 

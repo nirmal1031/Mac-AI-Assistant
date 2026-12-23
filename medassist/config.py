@@ -6,7 +6,7 @@ from pathlib import Path
 APP_NAME = "Medical AI Assistant"
 
 # Local Ollama model used for chat.
-MODEL = "qwen3.5:9b"
+MODEL = "qwen3.5:9b"  # never an Ollama ":cloud" model: those run on ollama.com, off this Mac
 
 DEFAULT_TEMPERATURE = 0.7
 # Ollama's own default is 2048 tokens; 8192 suits Apple Silicon unified memory.
