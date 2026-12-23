@@ -144,3 +144,15 @@ def test_saved_assessments_are_shown():
     choose(app, jane)
     assert "Community-acquired pneumonia" in texts(app)
     assert json.loads(db.records("assessments", jane)[0]["result_json"])["assessment"]["summary"]
+
+
+def test_a_locked_keychain_is_explained_not_a_crash(monkeypatch):
+    import keyring
+    from keyring.errors import KeyringLocked
+
+    def locked(service, account):
+        raise KeyringLocked("locked")
+
+    monkeypatch.setattr(keyring, "get_password", locked)
+    app = open_page()
+    assert any("Unlock it" in e.value for e in app.error)

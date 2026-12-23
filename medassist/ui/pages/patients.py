@@ -7,6 +7,7 @@ import streamlit as st
 
 from medassist.patients import synthea
 from medassist.patients.db import SEXES, PatientDBError, age_on
+from medassist.patients.keystore import KeystoreError
 from medassist.ui.common import get_patient_db, patient_label
 
 SYNTHEA_DEFAULT = Path.home() / ".cache" / "medassist-dev" / "out" / "csv"
@@ -25,6 +26,9 @@ try:
     db = get_patient_db()
 except PatientDBError as e:
     st.error(f"{e} The key in the Keychain doesn't match this database file.")
+    st.stop()
+except KeystoreError as e:
+    st.error(str(e))
     st.stop()
 
 if db.has_synthetic_patients():
