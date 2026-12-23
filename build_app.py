@@ -57,7 +57,7 @@ pyinstaller_cmd = [
     "--noconfirm",
     "--onedir",
     "--windowed",
-    "--name=AIAssistant",
+    "--name=MedAssist",
     *cli_datas,
     *cli_hidden,
     "--copy-metadata=streamlit",
@@ -69,4 +69,4 @@ pyinstaller_cmd = [
 
 print("Building macOS App Bundle with PyInstaller...")
 subprocess.run(pyinstaller_cmd, check=True)
-print("\nBuild completed successfully! Bundle located in dist/AIAssistant.app")
+print("\nBuild completed successfully! Bundle located in dist/MedAssist.app")

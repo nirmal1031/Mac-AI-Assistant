@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-APP_NAME = "Medical AI Assistant"
+APP_NAME = "MedAssist"
 
 # Local Ollama model used for chat.
 MODEL = "qwen3.5:9b"  # never an Ollama ":cloud" model: those run on ollama.com, off this Mac
