@@ -1,6 +1,8 @@
 import streamlit as st
 
+from medassist import config
 from medassist.core import assessment, red_flags
+from medassist.ui.common import get_library
 from medassist.voice import transcribe
 
 LIKELIHOOD_BADGE = {"high": "🔴 High", "moderate": "🟠 Moderate", "low": "🟢 Low"}
@@ -58,7 +60,16 @@ deep_reasoning = st.toggle(
 )
 if st.button("Analyze", type="primary", disabled=not st.session_state["symptom_text"].strip()):
     description = st.session_state["symptom_text"]
-    result = {"flags": red_flags.screen(description), "assessment": None, "error": None, "notice": None}
+    result = {"flags": red_flags.screen(description), "assessment": None, "error": None, "notice": None,
+              "sources": []}
+
+    # Evidence comes from the local library only; the description is never searched online.
+    try:
+        library = get_library()
+        if library.count():
+            result["sources"] = library.search(description, k=config.SOURCES_PER_ASSESSMENT)
+    except Exception as e:
+        result["notice"] = f"The literature library couldn't be searched ({e}); assessing without it."
 
     images = [u.getvalue() for u in uploads or []]
     if images and not assessment.supports_vision():
@@ -70,7 +81,7 @@ if st.button("Analyze", type="primary", disabled=not st.session_state["symptom_t
         try:
             result["assessment"] = assessment.assess(
                 description, age=age, sex=sex or None, duration=duration or None, images=images,
-                deep_reasoning=deep_reasoning,
+                sources=result["sources"], deep_reasoning=deep_reasoning,
             )
         except assessment.AssessmentError as e:
             result["error"] = f"{e}. Please try again."
@@ -103,6 +114,8 @@ if result:
                         st.markdown("**Supporting:** " + "; ".join(c.supporting_findings))
                     if c.findings_against:
                         st.markdown("**Against:** " + "; ".join(c.findings_against))
+                    if c.sources:
+                        st.markdown("**Literature:** " + ", ".join(f"[{n}]" for n in c.sources))
 
         for heading, items in (
             ("Visual findings", a.visual_findings),
@@ -112,3 +125,14 @@ if result:
             if items:
                 st.subheader(heading)
                 st.markdown("\n".join(f"- {item}" for item in items))
+
+    if result["sources"]:
+        cited = {n for c in (a.possible_conditions if a else []) for n in c.sources}
+        st.subheader("Literature from your library")
+        for number, doc in enumerate(result["sources"], start=1):
+            where = "Patent" if doc.kind == "patent" else (doc.venue or "Article")
+            year = f", {doc.year}" if doc.year else ""
+            mark = " · cited" if number in cited else ""
+            st.markdown(f"**[{number}]** [{doc.title}]({doc.url}) — {where}{year}{mark}")
+    elif a:
+        st.caption("Add articles and patents on the Literature page to get answers backed by cited evidence.")

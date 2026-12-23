@@ -10,7 +10,7 @@ VALID = {
     "summary": "Productive cough with fever and pleuritic pain.",
     "possible_conditions": [
         {"name": "Community-acquired pneumonia", "likelihood": "high",
-         "supporting_findings": ["fever", "productive cough"], "findings_against": []},
+         "supporting_findings": ["fever", "productive cough"], "findings_against": [], "sources": []},
     ],
     "red_flags": [],
     "visual_findings": [],
@@ -74,3 +74,29 @@ def test_supports_vision(capabilities, expected):
 def test_supports_vision_is_false_when_ollama_is_down():
     with patch("ollama.show", side_effect=ConnectionError):
         assert assessment.supports_vision("m") is False
+
+
+def test_sources_are_numbered_in_the_prompt_and_bad_citations_dropped():
+    from tests.fakes import doc
+    sources = [doc("MED:1", "CAP antibiotics", "Amoxicillin first line."),
+               doc("PAT:2", "Pneumonia test", "PCR device.", kind="patent", year=None)]
+    reply_json = dict(VALID, possible_conditions=[dict(VALID["possible_conditions"][0], sources=[2, 1, 2, 7, 0])])
+    with patch("ollama.chat", return_value=reply(json.dumps(reply_json))) as chat:
+        result = assessment.assess("cough and fever", sources=sources)
+
+    prompt = chat.call_args.kwargs["messages"][1]["content"]
+    assert "[1] Article: CAP antibiotics, 2024. Amoxicillin first line." in prompt
+    assert "[2] Patent: Pneumonia test. PCR device." in prompt
+    assert result.possible_conditions[0].sources == [1, 2]  # 7 and 0 were never provided
+
+
+def test_long_abstracts_are_trimmed_in_the_prompt():
+    from tests.fakes import doc
+    long_doc = doc("MED:1", "Long", "x" * 5000)
+    assert len(assessment.format_sources([long_doc])) < 1300
+
+
+def test_no_sources_means_no_literature_section():
+    with patch("ollama.chat", return_value=reply(json.dumps(VALID))) as chat:
+        assessment.assess("cough")
+    assert "Literature" not in chat.call_args.kwargs["messages"][1]["content"]
