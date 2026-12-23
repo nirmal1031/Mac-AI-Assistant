@@ -2,6 +2,8 @@ import streamlit as st
 
 from medassist import config
 from medassist.core import assessment, red_flags
+from medassist.patients.db import PatientDBError
+from medassist.patients.keystore import KeystoreError
 from medassist.ui.common import get_library, get_patient_db, patient_db_exists, patient_label
 from medassist.voice import transcribe
 
@@ -141,8 +143,11 @@ if result:
     # --- Save to a patient's record ----------------------------------------
     # Only offered once a patient database exists; visiting this page never creates one.
     if a and patient_db_exists():
-        db = get_patient_db()
-        patients = db.list_patients()
+        try:
+            patients = (db := get_patient_db()).list_patients()
+        except (KeystoreError, PatientDBError) as e:
+            st.warning(f"Can't open patient records to save this assessment: {e}")
+            patients = []
         if result["saved_to"]:
             st.success(f"Saved to {result['saved_to']}'s record.")
         elif patients:
