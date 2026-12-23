@@ -43,6 +43,23 @@ def test_negation_only_suppresses_the_nearby_finding():
     assert flag_names(text) == ["Chest pain: rule out a cardiac cause"]
 
 
+@pytest.mark.parametrize("text,expected", [
+    ("No fever. Chest pain.", "Chest pain: rule out a cardiac cause"),
+    ("Denies cough; crushing chest pain", "Chest pain: rule out a cardiac cause"),
+    ("no headache, slurred speech since noon", "Possible stroke"),
+    ("No vomiting but vomiting blood now", "Severe or internal bleeding"),
+    ("No rash\nseizure this morning", "Loss of consciousness or seizure"),
+])
+def test_negation_does_not_cross_clause_boundaries(text, expected):
+    """Found by the Gemini PR audit: a negation in one clause hid an emergency in the next."""
+    assert expected in flag_names(text)
+
+
+def test_negation_still_works_within_its_clause():
+    assert flag_names("Patient denies chest pain.") == []
+    assert flag_names("No shortness of breath and no chest pain") == []
+
+
 def test_multi_part_rule_needs_every_part():
     assert "Possible meningitis or sepsis" not in flag_names("stiff neck after sleeping awkwardly")
     assert "Possible meningitis or sepsis" in flag_names("stiff neck and high temperature")

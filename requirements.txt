@@ -1,4 +1,4 @@
 streamlit>=1.38.0
-ollama>=0.3.0
+ollama>=0.5.0  # think= (deeper reasoning) needs 0.5+
 pywebview>=5.0
 mlx-whisper>=0.4; sys_platform == "darwin" and platform_machine == "arm64"

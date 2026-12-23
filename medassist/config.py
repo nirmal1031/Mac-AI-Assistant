@@ -16,3 +16,5 @@ VISION_MODEL = MODEL
 # On-device speech-to-text (mlx-whisper, Apple Silicon only). Downloaded on first use.
 WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"
 WHISPER_SAMPLE_RATE = 16000
+# Longer recordings are refused before decoding (memory, and transcription would take ages).
+MAX_RECORDING_SECONDS = 10 * 60

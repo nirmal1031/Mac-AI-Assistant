@@ -12,6 +12,10 @@ from dataclasses import dataclass
 # "not" is deliberately absent: "not able to breathe" must still flag.
 NEGATION_CUES = ("no", "denies", "denied", "without", "negative for", "free of")
 NEGATION_WINDOW_WORDS = 4
+# A negation never reaches past the start of its own clause, so "No fever. Chest pain."
+# still flags chest pain. Commas count as boundaries too: "denies fever, chest pain" then
+# over-flags, which is the safe direction for an emergency screen.
+CLAUSE_BOUNDARY = re.compile(r"[.;:!?,\n]|\b(?:but|however|although|though|yet|now|today)\b")
 
 
 @dataclass(frozen=True)
@@ -104,11 +108,13 @@ RULES = (
 
 def _normalise(text):
     text = text.lower().replace("\u2019", "'")
+    text = re.sub(r"\s*\n\s*", " ; ", text)  # a line break ends a clause, like a semicolon
     return re.sub(r"\s+", " ", text)
 
 
 def _is_negated(text, start):
-    preceding = text[:start].split()[-NEGATION_WINDOW_WORDS:]
+    clause = CLAUSE_BOUNDARY.split(text[:start])[-1]
+    preceding = clause.split()[-NEGATION_WINDOW_WORDS:]
     window = " ".join(preceding)
     return any(re.search(rf"\b{re.escape(cue)}\b", window) for cue in NEGATION_CUES)
 

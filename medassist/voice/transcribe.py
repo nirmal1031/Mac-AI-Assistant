@@ -21,6 +21,11 @@ def wav_to_array(wav_bytes, target_rate=config.WHISPER_SAMPLE_RATE):
         if wav.getsampwidth() != 2:
             raise ValueError("Only 16-bit PCM WAV audio is supported")
         channels, rate = wav.getnchannels(), wav.getframerate()
+        if wav.getnframes() > config.MAX_RECORDING_SECONDS * rate:
+            raise ValueError(
+                f"Recording is longer than {config.MAX_RECORDING_SECONDS // 60} minutes; "
+                "please record a shorter description"
+            )
         frames = wav.readframes(wav.getnframes())
 
     samples = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
