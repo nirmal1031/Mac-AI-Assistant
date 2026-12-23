@@ -93,7 +93,11 @@ if user_input := st.chat_input("Ask a question or request an image (e.g., 'Draw 
                         for m in st.session_state.messages if m.get("type") != "image"
                     ]
 
-                    response = ollama.chat(model="qwen3.5:9b", messages=formatted_messages)
+                    response = ollama.chat(
+                        model="qwen3.5:9b",
+                        messages=formatted_messages,
+                        options={"temperature": temperature, "num_ctx": num_ctx},
+                    )
                     reply = response["message"]["content"]
 
                     st.markdown(reply)
