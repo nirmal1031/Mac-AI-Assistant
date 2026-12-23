@@ -488,6 +488,41 @@ class PatientDB:
         return [r["name"] for r in self._rows(
             "SELECT DISTINCT name FROM observations WHERE patient_id = ? ORDER BY name", (patient_id,))]
 
+    # --- Reports and the dashboard ------------------------------------------
+    @needs("create_reports")
+    def save_report(self, patient_id, title, content):
+        """Keep a generated report (JSON-ready dict) on the patient's record."""
+        return self._write(
+            "INSERT INTO reports (patient_id, created_at, created_by, title, content) VALUES (?, ?, ?, ?, ?)",
+            (patient_id, _now(), self.user, title, json.dumps(content)),
+            {"action": "create", "entity": "report", "patient_id": patient_id, "detail": title},
+        )
+
+    @needs("create_reports")
+    def record_report_download(self, patient_id, report_id=None):
+        """Log that a report left the app as a PDF (report_id None: an unsaved preview)."""
+        with self._lock, self._db:
+            self._audit("export", "report", report_id, patient_id, "health report downloaded as PDF")
+
+    @needs("view_patients")
+    def cohort(self, table):
+        """Every row of one patient-owned table, across all patients (for the dashboard).
+        Attachments come without their bytes."""
+        if table not in PATIENT_TABLES + ("patients",):
+            raise PatientDBError(f"Unknown table {table!r}")
+        columns = "id, patient_id, filename, mime_type, added_at" if table == "attachments" else "*"
+        return self._rows(f"SELECT {columns} FROM {table}")
+
+    @needs("export_patients")
+    def record_cohort_export(self, patients):
+        with self._lock, self._db:
+            self._audit("export", "dashboard", detail=f"downloaded the cohort table ({patients} patients)")
+
+    @needs("view_patients")
+    def record_dashboard_view(self, detail="opened the cohort dashboard"):
+        with self._lock, self._db:
+            self._audit("view", "dashboard", detail=detail)
+
     # --- Export and audit ----------------------------------------------------
     @needs("export_patients")
     def export_patient(self, patient_id):

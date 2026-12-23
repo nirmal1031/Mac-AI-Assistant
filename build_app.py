@@ -1,6 +1,6 @@
 import importlib.util
 import subprocess
-from PyInstaller.utils.hooks import collect_all
+from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 # Automatically collect all data, binaries, and hidden imports for streamlit
 datas, binaries, hiddenimports = collect_all('streamlit')
@@ -25,6 +25,13 @@ for package in ('sqlcipher3', 'keyring', 'argon2', '_argon2_cffi_bindings'):
     binaries += pkg_binaries
     hiddenimports += pkg_hidden
 hiddenimports += ['keyring.backends.macOS', '_cffi_backend']
+
+# Health report PDFs: fpdf2 ships font data, and fontTools (used to embed fonts) imports its
+# font-table modules by name at runtime, so PyInstaller can't find them on its own.
+pkg_datas, pkg_binaries, pkg_hidden = collect_all('fpdf')
+datas += pkg_datas
+binaries += pkg_binaries
+hiddenimports += pkg_hidden + collect_submodules('fontTools.ttLib.tables') + ['fontTools.subset', 'altair']
 
 # Additional hidden imports required for runtime
 hiddenimports.extend([
