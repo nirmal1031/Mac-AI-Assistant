@@ -43,10 +43,15 @@ def test_clinicians_view_and_record(db, role):
         clinician.audit_log()  # only admins read the whole log
 
 
-def test_only_doctors_and_nurses_save_assessments(db):
-    db.as_user("n", "nurse").save_assessment(1, "Cough", {"assessment": {}}, model="m")
-    with pytest.raises(PermissionDenied, match="Allied health worker"):
-        db.as_user("a", "allied").save_assessment(1, "Cough", {"assessment": {}}, model="m")
+@pytest.mark.parametrize("role", ["doctor", "nurse", "allied"])
+def test_every_clinician_saves_assessments_and_notes(db, role):
+    """Allied health workers (physiotherapists, counsellors...) assess and record too."""
+    clinician = db.as_user(f"a-{role}", role)
+    clinician.save_assessment(1, "Knee pain", {"assessment": {}}, model="m")
+    note = clinician.add_note(1, "Assessment", "Knee ROM", "Flexion 95 degrees", follow_up="2099-01-15")
+    clinician.amend_note(note, "Flexion 100 degrees", reason="measurement corrected")
+    with pytest.raises(PermissionDenied):
+        db.as_user("admin", "admin").add_note(1, "Assessment", "x", "y")
 
 
 @pytest.mark.parametrize("role", ["nurse", "allied"])

@@ -12,8 +12,10 @@ CLINICIANS = {"doctor", "nurse", "allied"}
 PERMISSIONS = {
     "use_symptom_check": CLINICIANS,     # Symptom Check and the Assistant chat
     "view_patients": CLINICIANS,         # admins manage accounts but never see clinical data
-    "edit_records": CLINICIANS,          # patients, visits, symptoms, vitals, files
-    "save_assessments": {"doctor", "nurse"},
+    # Allied health workers (physiotherapists, psychologists, counsellors...) record, amend and
+    # assess like other clinicians.
+    "edit_records": CLINICIANS,          # patients, visits, symptoms, vitals, files, clinical notes
+    "save_assessments": CLINICIANS,
     "export_patients": {"doctor"},
     "delete_patients": {"doctor"},
     "import_synthetic": {"doctor"},
