@@ -91,3 +91,10 @@ def test_unsupported_sample_width_is_rejected():
         w.writeframes(b"\x80\x80")
     with pytest.raises(ValueError):
         transcribe.wav_to_array(buf.getvalue())
+
+
+def test_overlong_recording_is_refused_before_decoding():
+    with patch.object(transcribe.config, "MAX_RECORDING_SECONDS", 1):
+        with pytest.raises(ValueError, match="longer than"):
+            transcribe.wav_to_array(make_wav(np.zeros(16001)))
+        assert len(transcribe.wav_to_array(make_wav(np.zeros(16000)))) == 16000
