@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from medassist import config
 from medassist.core import llm
 
 
@@ -12,7 +13,7 @@ def test_chat_passes_options_and_strips_extra_message_keys():
     chat.assert_called_once_with(
         model="qwen3.5:9b",
         messages=[{"role": "system", "content": llm.SYSTEM_PROMPT}, {"role": "user", "content": "hi"}],
-        options={"temperature": 0.2, "num_ctx": 2048},
+        options={"temperature": 0.2, "num_ctx": 2048, "num_predict": config.MAX_ANSWER_TOKENS_THINKING},
     )
 
 

@@ -88,7 +88,7 @@ if st.button("Analyze", type="primary", disabled=not st.session_state["symptom_t
                 sources=result["sources"], deep_reasoning=deep_reasoning,
             )
         except assessment.AssessmentError as e:
-            result["error"] = f"{e}. Please try again."
+            result["error"] = str(e)
         except Exception as e:
             result["error"] = f"Error communicating with Ollama: {e}"
     st.session_state["symptom_result"] = result
