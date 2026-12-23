@@ -8,9 +8,8 @@ A privacy-focused, native macOS desktop AI application powered by local LLM infe
 
 * **100% Private & Local Inference:** Powered by Ollama running open-weights models (`qwen3.5:9b`) locally on your machine.
 * **Native Desktop Experience:** Runs as a standalone macOS application via `pywebview` rather than forcing open browser tabs.
-* **AI Image Generation:** Built-in keyword detection to generate images on demand using the Pollinations.ai API engine.
 * **Configurable Model Parameters:** Adjust temperature, top-p, and context windows dynamically inside the sidebar UI.
-* **Offline First:** All text processing, chat history, and prompt handling remain entirely on your local device.
+* **Nothing Leaves Your Mac:** All text processing, chat history, and prompt handling stay on your device; the app makes no calls to outside services.
 
 ---
 
@@ -20,7 +19,6 @@ A privacy-focused, native macOS desktop AI application powered by local LLM infe
 | :--- | :--- |
 | **GUI Framework** | Streamlit + `pywebview` |
 | **Local LLM Engine** | Ollama (`qwen3.5:9b`) |
-| **Image Generation** | Pollinations.ai API |
 | **Bundling & Packaging** | PyInstaller & `create-dmg` |
 | **Language** | Python 3.11+ |
 
@@ -66,7 +64,7 @@ streamlit run app.py
 ---
 
 ## Running the Tests
-The tests mock Ollama and the image API, so they need no running server or network access:
+The tests mock Ollama, so they need no running server or network access:
 ```bash
 pip install pytest
 pytest
