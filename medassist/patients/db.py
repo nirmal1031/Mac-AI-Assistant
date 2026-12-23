@@ -197,7 +197,9 @@ class PatientDB:
         self.role = None  # None: system access; see as_user()
         # Re-entrant so a batch() can hold it across many writes.
         self._lock = threading.RLock()
-        self._batch_thread = None  # ident of the thread running batch(), if any
+        # Shared by every as_user() handle (copy.copy keeps the same dict), so a handle made
+        # during a batch still sees it: ident of the thread running batch(), if any.
+        self._batch = {"thread": None}
         self._db = sqlcipher3.connect(str(path), check_same_thread=False)
         self._db.row_factory = sqlcipher3.Row
         self._db.execute(f"PRAGMA key = \"x'{_check_key(key)}'\"")
@@ -216,7 +218,7 @@ class PatientDB:
         """A handle that acts as one signed-in user: their name goes in the audit log and
         their role limits what they can do. It shares this connection and its lock."""
         handle = copy.copy(self)
-        handle.user, handle.role, handle._batch_thread = username, role, None
+        handle.user, handle.role = username, role
         return handle
 
     # --- Internals -----------------------------------------------------------
@@ -247,17 +249,17 @@ class PatientDB:
         Per-row audit entries are skipped; the caller records summaries with audit_summary().
         """
         with self._lock:
-            self._batch_thread = threading.get_ident()
+            self._batch["thread"] = threading.get_ident()
             try:
                 with self._db:
                     yield self
             finally:
-                self._batch_thread = None
+                self._batch["thread"] = None
 
     def _in_my_batch(self):
         # Only the thread that opened the batch (and holds the lock) may join it; other
         # sessions wait for the lock and write in their own audited transactions.
-        return self._batch_thread == threading.get_ident()
+        return self._batch["thread"] == threading.get_ident()
 
     def audit_summary(self, action, entity, patient_id, detail):
         """Add one audit entry, e.g. to summarise a batch for a patient."""
@@ -485,6 +487,41 @@ class PatientDB:
     def observation_names(self, patient_id):
         return [r["name"] for r in self._rows(
             "SELECT DISTINCT name FROM observations WHERE patient_id = ? ORDER BY name", (patient_id,))]
+
+    # --- Reports and the dashboard ------------------------------------------
+    @needs("create_reports")
+    def save_report(self, patient_id, title, content):
+        """Keep a generated report (JSON-ready dict) on the patient's record."""
+        return self._write(
+            "INSERT INTO reports (patient_id, created_at, created_by, title, content) VALUES (?, ?, ?, ?, ?)",
+            (patient_id, _now(), self.user, title, json.dumps(content)),
+            {"action": "create", "entity": "report", "patient_id": patient_id, "detail": title},
+        )
+
+    @needs("create_reports")
+    def record_report_download(self, patient_id, report_id=None):
+        """Log that a report left the app as a PDF (report_id None: an unsaved preview)."""
+        with self._lock, self._db:
+            self._audit("export", "report", report_id, patient_id, "health report downloaded as PDF")
+
+    @needs("view_patients")
+    def cohort(self, table):
+        """Every row of one patient-owned table, across all patients (for the dashboard).
+        Attachments come without their bytes."""
+        if table not in PATIENT_TABLES + ("patients",):
+            raise PatientDBError(f"Unknown table {table!r}")
+        columns = "id, patient_id, filename, mime_type, added_at" if table == "attachments" else "*"
+        return self._rows(f"SELECT {columns} FROM {table}")
+
+    @needs("export_patients")
+    def record_cohort_export(self, patients):
+        with self._lock, self._db:
+            self._audit("export", "dashboard", detail=f"downloaded the cohort table ({patients} patients)")
+
+    @needs("view_patients")
+    def record_dashboard_view(self, detail="opened the cohort dashboard"):
+        with self._lock, self._db:
+            self._audit("view", "dashboard", detail=detail)
 
     # --- Export and audit ----------------------------------------------------
     @needs("export_patients")
