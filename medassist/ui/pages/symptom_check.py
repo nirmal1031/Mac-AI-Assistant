@@ -1,5 +1,3 @@
-import hashlib
-
 import streamlit as st
 
 from medassist.core import assessment, red_flags
@@ -27,21 +25,17 @@ duration = col_duration.text_input("Duration", placeholder="e.g. 3 days")
 # Placed above the text box so a transcript can be added to it before it is drawn.
 recording = st.audio_input("Describe symptoms by voice (transcribed on this Mac)")
 if recording is not None:
-    audio_bytes = recording.getvalue()
-    digest = hashlib.sha256(audio_bytes).hexdigest()
-    if digest not in st.session_state["transcribed_audio"]:
-        with st.spinner("Transcribing..."):
-            try:
-                text = transcribe.transcribe(audio_bytes)
-            except transcribe.TranscriptionUnavailable as e:
-                st.error(str(e))
-            except Exception as e:
-                st.error(f"Could not transcribe the recording: {e}")
-            else:
-                st.session_state["transcribed_audio"].add(digest)
-                if text:
-                    existing = st.session_state["symptom_text"].strip()
-                    st.session_state["symptom_text"] = f"{existing}\n{text}".strip()
+    with st.spinner("Transcribing..."):
+        try:
+            text = transcribe.transcribe_once(recording.getvalue(), st.session_state["transcribed_audio"])
+        except transcribe.TranscriptionUnavailable as e:
+            st.error(str(e))
+        except Exception as e:
+            st.error(f"Could not transcribe the recording: {e}. Please record again.")
+        else:
+            if text:
+                existing = st.session_state["symptom_text"].strip()
+                st.session_state["symptom_text"] = f"{existing}\n{text}".strip()
 
 # --- Text and images -------------------------------------------------------
 st.text_area(

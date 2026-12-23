@@ -1,5 +1,6 @@
 """On-device speech-to-text with mlx-whisper (Apple Silicon only; nothing is uploaded)."""
 
+import hashlib
 import io
 import wave
 
@@ -67,3 +68,18 @@ def transcribe(wav_bytes):
         return ""
     result = mlx_whisper.transcribe(audio, path_or_hf_repo=model_path())
     return result["text"].strip()
+
+
+def transcribe_once(wav_bytes, seen):
+    """Transcribe a recording the first time it is seen; return None if it was already handled.
+
+    Streamlit keeps the last recording and reruns the page on every click, so without this
+    the same recording would be transcribed again and again. ``seen`` is a set of digests,
+    and a recording is marked as seen *before* transcribing, so a failure is reported once
+    rather than retried on every rerun. To try again, the user records again.
+    """
+    digest = hashlib.sha256(wav_bytes).hexdigest()
+    if digest in seen:
+        return None
+    seen.add(digest)
+    return transcribe(wav_bytes)

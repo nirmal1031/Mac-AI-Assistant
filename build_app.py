@@ -1,3 +1,4 @@
+import importlib.util
 import subprocess
 from PyInstaller.utils.hooks import collect_all
 
@@ -5,7 +6,11 @@ from PyInstaller.utils.hooks import collect_all
 datas, binaries, hiddenimports = collect_all('streamlit')
 
 # On-device voice transcription: mlx ships Metal kernels as data files, so collect it whole.
+# mlx-whisper is installed only on Apple Silicon; elsewhere the app builds without voice input.
 for package in ('mlx', 'mlx_whisper'):
+    if importlib.util.find_spec(package) is None:
+        print(f"{package} not installed: building without on-device voice transcription")
+        continue
     pkg_datas, pkg_binaries, pkg_hidden = collect_all(package)
     datas += pkg_datas
     binaries += pkg_binaries

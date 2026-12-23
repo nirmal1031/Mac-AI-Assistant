@@ -98,3 +98,22 @@ def test_overlong_recording_is_refused_before_decoding():
         with pytest.raises(ValueError, match="longer than"):
             transcribe.wav_to_array(make_wav(np.zeros(16001)))
         assert len(transcribe.wav_to_array(make_wav(np.zeros(16000)))) == 16000
+
+
+def test_transcribe_once_skips_a_recording_already_handled():
+    seen = set()
+    with patch.object(transcribe, "transcribe", return_value="cough") as run:
+        assert transcribe.transcribe_once(b"rec-1", seen) == "cough"
+        assert transcribe.transcribe_once(b"rec-1", seen) is None
+        assert transcribe.transcribe_once(b"rec-2", seen) == "cough"
+    assert run.call_count == 2
+
+
+def test_failed_transcription_is_not_retried_on_every_rerun():
+    """Found by the Gemini PR audit: a failing recording was re-transcribed on every click."""
+    seen = set()
+    with patch.object(transcribe, "transcribe", side_effect=RuntimeError("bad audio")) as run:
+        with pytest.raises(RuntimeError):
+            transcribe.transcribe_once(b"rec", seen)
+        assert transcribe.transcribe_once(b"rec", seen) is None
+    run.assert_called_once()
