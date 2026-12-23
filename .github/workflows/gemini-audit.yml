@@ -1,5 +1,8 @@
 name: Gemini Adversarial Audit
 
+# Advisory only: the review is posted on the PR for the owner to read, but neither a
+# "VERDICT: FAIL" nor a Gemini outage fails this check. The owner decides whether to merge.
+
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -28,15 +31,20 @@ jobs:
           echo "Diff size: $(wc -l < pr.diff) lines"
 
       - name: List Gemini models to try
+        id: models
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           # Ask the API which models this key can use, rather than hard-coding names that
           # Google renames and retires. Keep text models that can generate content, ordered
           # most capable first: pro, then flash, then flash-lite, newest version first.
-          curl -sSf -H "x-goog-api-key: $GEMINI_API_KEY" \
-            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000" \
-            | jq -r '
+          if ! curl -sSf -H "x-goog-api-key: $GEMINI_API_KEY" \
+               "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000" > models.json; then
+            echo "::warning::Couldn't list Gemini models (check the GEMINI_API_KEY secret). Skipping the review."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          jq -r '
                 [ .models[]
                   | select(.supportedGenerationMethods | index("generateContent"))
                   | .name | sub("^models/"; "")
@@ -45,15 +53,19 @@ jobs:
                   | { name: .,
                       tier: (if test("lite") then 2 elif test("flash") then 1 elif test("pro") then 0 else 3 end),
                       version: ((capture("^gemini-(?<v>[0-9]+(\\.[0-9]+)?)") | .v | tonumber) // 0) } ]
-                | sort_by(.tier, -.version) | .[].name' > models.txt
+                | sort_by(.tier, -.version) | .[].name' models.json > models.txt
           echo "Models to try, in order:"
           cat models.txt
           if [ ! -s models.txt ]; then
-            echo "::error::The API key can't use any Gemini text model."
-            exit 1
+            echo "::warning::The API key can't use any Gemini text model. Skipping the review."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run Gemini adversarial review
+        id: review
+        if: steps.models.outputs.found == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_CLI_TRUST_WORKSPACE: "true"
@@ -92,17 +104,22 @@ jobs:
           done < models.txt
 
           if [ ! -s audit_report.md ]; then
-            echo "::error::No Gemini model could complete the review. Rerun this check later."
-            exit 1
+            echo "::warning::No Gemini model could complete the review. Rerun this check later for one."
+            echo "reviewed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "reviewed=true" >> "$GITHUB_OUTPUT"
           cat audit_report.md
 
       - name: Comment review on PR
+        if: steps.review.outputs.reviewed == 'true'
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
-            const body = '## 🤖 Gemini Adversarial Audit\n\n' + fs.readFileSync('audit_report.md', 'utf8');
+            const body = '## 🤖 Gemini Adversarial Audit\n\n'
+              + '> Advisory: this review does not block merging. Check each point before acting on it.\n\n'
+              + fs.readFileSync('audit_report.md', 'utf8');
             await github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
@@ -110,9 +127,11 @@ jobs:
               body
             });
 
-      - name: Fail check if verdict is FAIL
+      - name: Report verdict (advisory)
+        if: steps.review.outputs.reviewed == 'true'
         run: |
           if grep -q "VERDICT: FAIL" audit_report.md; then
-            echo "Gemini audit flagged blocking issues."
-            exit 1
+            echo "::warning::Gemini flagged possible issues. See its comment on the PR (advisory, not blocking)."
+          else
+            echo "Gemini found no blocking issues."
           fi
