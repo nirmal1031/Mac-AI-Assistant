@@ -44,11 +44,27 @@ def run(action, success=None):
     st.rerun()
 
 
-# A temporary password is shown once, right after it is set, then forgotten.
-issued = st.session_state.pop("issued_password", None)
+NO_APPROVER = ("Nobody can approve this: approvals need an active administrator or doctor other than "
+               "you and the person it's about. Add one, or on this Mac run "
+               "`python scripts/recover_account.py USERNAME` to reset a password as the owner (it's audited).")
+
+
+# A temporary password stays on screen until it's dismissed, then it's gone for good: it is
+# never stored. (In user testing a one-line notice at the top of the page was easy to miss.)
+@st.dialog("Temporary password", dismissible=False, width="medium")
+def show_temporary_password(username, password):
+    st.markdown(f"Temporary password for **{username}**:")
+    st.code(password, language=None)  # has a copy button
+    st.warning("Copy it now and give it to them privately. It is not stored anywhere and can't be "
+               "shown again. They must choose their own password when they first sign in.")
+    if st.button("I've given it to them or saved it", type="primary", key="dismiss_password"):
+        st.session_state.pop("issued_password", None)
+        st.rerun()
+
+
+issued = st.session_state.get("issued_password")
 if issued:
-    st.success(f"Temporary password for **{issued[0]}**: `{issued[1]}`  \nGive it to them privately. "
-               "They must choose a new one when they first sign in. It won't be shown again.")
+    show_temporary_password(*issued)
 notice = st.session_state.pop("account_notice", None)
 if notice:
     st.info(notice)
@@ -104,6 +120,8 @@ with col_new.form("create_user", clear_on_submit=True):
     username = st.text_input("Username")
     name = st.text_input("Name")
     role = st.selectbox("Role", list(ROLES), format_func=ROLES.get)
+    st.caption("The approver receives the person's temporary password." if needs_approval else
+               "You don't choose a password: a temporary one appears after you create the account.")
     if st.form_submit_button("Request account" if needs_approval else "Create account"):
         if needs_approval:
             run(lambda: users.request_change(db, "create", username, display_name=name, role=role),
@@ -162,6 +180,8 @@ if mine:
         cols = st.columns([4, 1])
         decided = f" by {request['decided_by']}" if request["decided_by"] else ""
         cols[0].markdown(f"{describe(request)} · {status}{decided} · {when(request['requested_at'])}")
+        if request["status"] == "pending" and not request["expired"] and not request["possible_approvers"]:
+            cols[0].warning(NO_APPROVER)
         if request["status"] == "pending" and cols[1].button("Withdraw", key=f"withdraw_{request['id']}"):
             run(lambda request=request: users.reject_request(db, request["id"]),
                 success=f"Withdrew the request for {request['username']}.")

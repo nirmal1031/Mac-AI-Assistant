@@ -199,3 +199,46 @@ def test_list_requests_says_who_can_approve(practice):
     with pytest.raises(PermissionDenied):
         users.list_requests(practice["nurse1"])
     assert request["id"] == users.list_requests(practice["drpatel"])[0]["id"]
+
+
+def test_possible_approvers_exclude_the_requester_and_the_person_it_is_about(db, practice):
+    reset = users.request_change(practice["admin"], "reset_password", "drjones")
+    (listed,) = [r for r in users.list_requests(practice["drpatel"]) if r["id"] == reset["id"]]
+    assert listed["possible_approvers"] == ["drpatel"]
+
+
+def test_one_admin_and_one_doctor_cannot_approve_the_doctors_reset(db, admin):
+    """Found in user testing: nobody could approve, so the doctor was locked out for good."""
+    users.create_user(admin, "drsolo", "Dr Solo", "doctor", PASSWORD)  # set-up, direct
+    reset = users.request_change(admin, "reset_password", "drsolo")
+    assert users.list_requests(admin)[0]["possible_approvers"] == []
+    assert reset["status"] == "pending"
+
+
+def test_owner_recovery_script_resets_and_is_audited(db, admin, monkeypatch, capsys):
+    import importlib.util
+    from pathlib import Path
+
+    from medassist import config
+    from medassist.patients import keystore
+
+    spec = importlib.util.spec_from_file_location(
+        "recover_account", Path(__file__).resolve().parents[1] / "scripts" / "recover_account.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+
+    real = PatientDB(config.PATIENTS_PATH, keystore.get_or_create_key())  # conftest's temp DB + fake Keychain
+    users.create_first_admin(real, "boss", "Boss", PASSWORD)
+    users.create_user(real.as_user("boss", None), "drsolo", "Dr Solo", "doctor", PASSWORD, must_change=False)
+    real.close()
+
+    assert script.main(["drsolo", "--yes"]) == 0
+    password = capsys.readouterr().out.split("drsolo: ")[1].split()[0]
+    real = PatientDB(config.PATIENTS_PATH, keystore.get_or_create_key())
+    try:
+        assert users.authenticate(real, "drsolo", password)["must_change_password"]
+        entry = next(e for e in real.audit_log() if e["entity_id"] == "drsolo" and e["action"] == "update")
+        assert entry["user"] == "system (owner recovery)"
+    finally:
+        real.close()
+    assert script.main(["nobody", "--yes"]) == 1

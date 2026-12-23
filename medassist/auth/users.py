@@ -305,7 +305,17 @@ def list_requests(db, status="pending"):
     for r in rows:
         r["expired"] = r["status"] == "pending" and _expired(r)
         r["can_approve"] = _approval_problem(db, r) is None
+        r["possible_approvers"] = possible_approvers(db, r)
     return rows
+
+
+def possible_approvers(db, request):
+    """Active accounts that could approve ``request``: administrators and doctors other than
+    the requester and the account it is about. Empty means nobody can (see scripts/recover_account.py)."""
+    excluded = {request["requested_by"].lower(), request["username"].lower()}
+    return [r["username"] for r in db._rows(
+        "SELECT username FROM users WHERE active = 1 AND role IN ('admin', 'doctor') ORDER BY username")
+        if r["username"].lower() not in excluded]
 
 
 def _approval_problem(db, request):

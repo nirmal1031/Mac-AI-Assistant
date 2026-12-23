@@ -141,6 +141,13 @@ def test_clinicians_cannot_manage_accounts():
     assert not any(s.value == "Accounts" for s in app.subheader)
 
 
+def shown_password(app, username):
+    """The temporary password in the pop-up for ``username``, or None."""
+    if not any(f"Temporary password for **{username}**" in m.value for m in app.markdown):
+        return None
+    return app.code[0].value
+
+
 def test_admin_creates_an_account_and_sees_its_temporary_password_once():
     app = new_app()
     sign_in(app, "admin")
@@ -150,12 +157,17 @@ def test_admin_creates_an_account_and_sees_its_temporary_password_once():
     f["Username"].set_value("drlee")
     f["Name"].set_value("Dr Lee")
     press(app, "Create account")
-    shown = [s.value for s in app.success if "Temporary password for **drlee**" in s.value]
-    assert shown
-    temporary = shown[0].split("`")[1]
+    temporary = shown_password(app, "drlee")
+    assert temporary
     assert users.authenticate(database(), "drlee", temporary)["must_change_password"]
+    # User testing: the old one-line notice vanished on the next click and was missed. The
+    # pop-up stays until it is dismissed, then the password is gone for good.
     app.run()
-    assert not [s for s in app.success if "Temporary password" in s.value]  # not shown again
+    assert shown_password(app, "drlee") == temporary
+    press(app, "I've given it to them or saved it")
+    assert shown_password(app, "drlee") is None and "issued_password" not in app.session_state
+    app.run()
+    assert shown_password(app, "drlee") is None
 
 
 def test_reset_goes_through_a_second_person_who_alone_sees_the_password():
@@ -169,16 +181,16 @@ def test_reset_goes_through_a_second_person_who_alone_sees_the_password():
     admin_app.selectbox(key="edit_account").set_value("drlee").run()
     press(admin_app, "Request password reset")
     assert any("needs approval" in i.value for i in admin_app.info)
-    assert not [s for s in admin_app.success if "Temporary password" in s.value]  # the admin never sees it
+    assert shown_password(admin_app, "drlee") is None and not admin_app.code  # the admin never sees it
     assert not any(b.label == "Approve" for b in admin_app.button)  # and can't approve their own request
 
     doctor_app.run()
     doctor_app.switch_page("medassist/ui/pages/settings.py").run()
     assert not any(s.value == "Accounts" for s in doctor_app.subheader)  # doctors approve, not manage
     press(doctor_app, "Approve")
-    shown = [s.value for s in doctor_app.success if "Temporary password for **drlee**" in s.value]
-    assert shown
-    assert users.authenticate(database(), "drlee", shown[0].split("`")[1])["must_change_password"]
+    temporary = shown_password(doctor_app, "drlee")
+    assert temporary
+    assert users.authenticate(database(), "drlee", temporary)["must_change_password"]
 
     admin_app.run()
     assert any("Reset password: **drlee** · approved by drkim" in m.value for m in admin_app.markdown)
@@ -191,3 +203,23 @@ def test_nurses_see_no_approvals():
     app.switch_page("medassist/ui/pages/settings.py").run()
     assert not app.exception
     assert not any(s.value in ("Approvals", "Accounts") for s in app.subheader)
+
+
+def test_admin_is_told_when_nobody_can_approve_a_request():
+    """Found in user testing: one admin and one doctor, and the doctor's reset can't be approved."""
+    app = new_app()
+    sign_in(app, "doctor", "drsolo")
+    sign_in(app, "admin")
+    app.run()
+    app.switch_page("medassist/ui/pages/settings.py").run()
+    app.selectbox(key="edit_account").set_value("drsolo").run()
+    press(app, "Request password reset")
+    assert any("Nobody can approve this" in w.value and "recover_account.py" in w.value for w in app.warning)
+
+
+def test_create_form_explains_where_the_password_comes_from():
+    app = new_app()
+    sign_in(app, "admin")
+    app.run()
+    app.switch_page("medassist/ui/pages/settings.py").run()
+    assert any("temporary one appears after you create" in c.value for c in app.caption)
