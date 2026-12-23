@@ -10,7 +10,6 @@ APP = str(Path(__file__).resolve().parents[1] / "app.py")
 OLLAMA_REPLY = {"message": {"content": "Hello from the model"}}
 
 PLACEHOLDER_PAGES = {
-    "patients": "Phase 4",
     "reports": "Phase 5",
     "dashboard": "Phase 5",
     "settings": "Phase 4b",

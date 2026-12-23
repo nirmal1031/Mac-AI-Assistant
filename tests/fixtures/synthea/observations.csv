@@ -1,0 +1,263 @@
+DATE,PATIENT,ENCOUNTER,CODE,DESCRIPTION,VALUE,UNITS
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,8302-2,Body Height,102.6,cm
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,1.0,{score}
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,29463-7,Body Weight,16.3,kg
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,77606-2,Weight-for-length Per age and sex,32.5,%
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,8289-1,Head Occipital-frontal circumference Percentile,58.8,%
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,9843-4,Head Occipital-frontal circumference,50.0,cm
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,39156-5,Body mass index (BMI) [Ratio],15.5,kg/m2
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,59576-9,Body mass index (BMI) [Percentile] Per age and sex,45.2,%
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,8462-4,Diastolic Blood Pressure,83.0,mm[Hg]
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,8480-6,Systolic Blood Pressure,113.0,mm[Hg]
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,8867-4,Heart rate,98.0,/min
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,9279-1,Respiratory rate,15.0,/min
+2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-badc-05437b4c03ce,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,8302-2,Body Height,109.3,cm
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,0.0,{score}
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,29463-7,Body Weight,19.6,kg
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,39156-5,Body mass index (BMI) [Ratio],16.4,kg/m2
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,59576-9,Body mass index (BMI) [Percentile] Per age and sex,76.4,%
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,8462-4,Diastolic Blood Pressure,82.0,mm[Hg]
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,8480-6,Systolic Blood Pressure,106.0,mm[Hg]
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,8867-4,Heart rate,60.0,/min
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,9279-1,Respiratory rate,15.0,/min
+2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-0398-eeda4141fb9c,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,8302-2,Body Height,115.9,cm
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,0.0,{score}
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,29463-7,Body Weight,21.6,kg
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,39156-5,Body mass index (BMI) [Ratio],16.1,kg/m2
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,59576-9,Body mass index (BMI) [Percentile] Per age and sex,68.7,%
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,8462-4,Diastolic Blood Pressure,86.0,mm[Hg]
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,8480-6,Systolic Blood Pressure,114.0,mm[Hg]
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,8867-4,Heart rate,98.0,/min
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,9279-1,Respiratory rate,15.0,/min
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,6690-2,Leukocytes [#/volume] in Blood by Automated count,5.8,10*3/uL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,789-8,Erythrocytes [#/volume] in Blood by Automated count,4.0,10*6/uL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,718-7,Hemoglobin [Mass/volume] in Blood,13.3,g/dL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,4544-3,Hematocrit [Volume Fraction] of Blood by Automated count,42.3,%
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,787-2,MCV [Entitic mean volume] in Red Blood Cells by Automated count,92.0,fL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,785-6,MCH [Entitic mass] by Automated count,32.3,pg
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,786-4,MCHC [Entitic Mass/volume] in Red Blood Cells by Automated count,33.4,g/dL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,788-0,Erythrocyte [DistWidth] in Blood by Automated count,43.5,fL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,777-3,Platelets [#/volume] in Blood by Automated count,237.0,10*3/uL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,32207-3,Platelet distribution width [Entitic volume] in Blood by Automated count,14.2,fL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,32623-1,Platelet [Entitic mean volume] in Blood by Automated count,9.5,fL
+2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-4ef9-e745ef98bf9b,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,8302-2,Body Height,122.3,cm
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,3.0,{score}
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,29463-7,Body Weight,25.7,kg
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,39156-5,Body mass index (BMI) [Ratio],17.2,kg/m2
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,59576-9,Body mass index (BMI) [Percentile] Per age and sex,83.1,%
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,8462-4,Diastolic Blood Pressure,78.0,mm[Hg]
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,8480-6,Systolic Blood Pressure,100.0,mm[Hg]
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,8867-4,Heart rate,85.0,/min
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,9279-1,Respiratory rate,15.0,/min
+2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-f516-fc49641bf75a,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,8302-2,Body Height,128.5,cm
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,0.0,{score}
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,29463-7,Body Weight,29.3,kg
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,39156-5,Body mass index (BMI) [Ratio],17.7,kg/m2
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,59576-9,Body mass index (BMI) [Percentile] Per age and sex,83.3,%
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,8462-4,Diastolic Blood Pressure,85.0,mm[Hg]
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,8480-6,Systolic Blood Pressure,111.0,mm[Hg]
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,8867-4,Heart rate,63.0,/min
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,9279-1,Respiratory rate,15.0,/min
+2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,76b20010-c318-5754-ca6e-cdb814bddfe3,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2021-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QALY,QALY,2.0,a
+2022-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QALY,QALY,3.0,a
+2023-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QALY,QALY,4.0,a
+2024-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QALY,QALY,5.0,a
+2025-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QALY,QALY,6.0,a
+2026-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QALY,QALY,7.0,a
+2021-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,DALY,DALY,0.0,a
+2022-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,DALY,DALY,0.0,a
+2023-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,DALY,DALY,0.0,a
+2024-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,DALY,DALY,0.0,a
+2025-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,DALY,DALY,0.0,a
+2026-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,DALY,DALY,0.0,a
+2021-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QOLS,QOLS,1.0,{score}
+2022-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QOLS,QOLS,1.0,{score}
+2023-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QOLS,QOLS,1.0,{score}
+2024-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QOLS,QOLS,1.0,{score}
+2025-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QOLS,QOLS,1.0,{score}
+2026-06-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,,QOLS,QOLS,1.0,{score}
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,8302-2,Body Height,148.1,cm
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,2.0,{score}
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,29463-7,Body Weight,39.6,kg
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,39156-5,Body mass index (BMI) [Ratio],18.1,kg/m2
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,59576-9,Body mass index (BMI) [Percentile] Per age and sex,64.0,%
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,8462-4,Diastolic Blood Pressure,93.0,mm[Hg]
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,8480-6,Systolic Blood Pressure,118.0,mm[Hg]
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,8867-4,Heart rate,84.0,/min
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,9279-1,Respiratory rate,14.0,/min
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,6690-2,Leukocytes [#/volume] in Blood by Automated count,8.4,10*3/uL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,789-8,Erythrocytes [#/volume] in Blood by Automated count,4.7,10*6/uL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,718-7,Hemoglobin [Mass/volume] in Blood,13.8,g/dL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,4544-3,Hematocrit [Volume Fraction] of Blood by Automated count,38.0,%
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,787-2,MCV [Entitic mean volume] in Red Blood Cells by Automated count,85.9,fL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,785-6,MCH [Entitic mass] by Automated count,30.8,pg
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,786-4,MCHC [Entitic Mass/volume] in Red Blood Cells by Automated count,33.3,g/dL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,788-0,Erythrocyte [DistWidth] in Blood by Automated count,40.7,fL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,777-3,Platelets [#/volume] in Blood by Automated count,390.3,10*3/uL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,32207-3,Platelet distribution width [Entitic volume] in Blood by Automated count,13.2,fL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,32623-1,Platelet [Entitic mean volume] in Blood by Automated count,12.2,fL
+2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-7c12-fa4191a9ca55,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,8302-2,Body Height,153.9,cm
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,1.0,{score}
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,29463-7,Body Weight,46.4,kg
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,39156-5,Body mass index (BMI) [Ratio],19.6,kg/m2
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,59576-9,Body mass index (BMI) [Percentile] Per age and sex,73.9,%
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,8462-4,Diastolic Blood Pressure,86.0,mm[Hg]
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,8480-6,Systolic Blood Pressure,113.0,mm[Hg]
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,8867-4,Heart rate,72.0,/min
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,9279-1,Respiratory rate,13.0,/min
+2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2023-04-04T02:11:14Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-0024-e7f063a95cbc,89204-2,Patient Health Questionnaire-9: Modified for Teens total score [Reported.PHQ.Teen],4.0,{score}
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,8302-2,Body Height,161.2,cm
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,0.0,{score}
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,29463-7,Body Weight,52.1,kg
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,39156-5,Body mass index (BMI) [Ratio],20.0,kg/m2
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,59576-9,Body mass index (BMI) [Percentile] Per age and sex,71.0,%
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,8462-4,Diastolic Blood Pressure,85.0,mm[Hg]
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,8480-6,Systolic Blood Pressure,116.0,mm[Hg]
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,8867-4,Heart rate,89.0,/min
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,9279-1,Respiratory rate,12.0,/min
+2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2024-04-09T02:13:53Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-a7f9-b508cd326be0,89204-2,Patient Health Questionnaire-9: Modified for Teens total score [Reported.PHQ.Teen],1.0,{score}
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,8302-2,Body Height,146.3,cm
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,0.0,{score}
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,29463-7,Body Weight,41.8,kg
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,39156-5,Body mass index (BMI) [Ratio],19.6,kg/m2
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,59576-9,Body mass index (BMI) [Percentile] Per age and sex,73.6,%
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,8462-4,Diastolic Blood Pressure,79.0,mm[Hg]
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,8480-6,Systolic Blood Pressure,117.0,mm[Hg]
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,8867-4,Heart rate,97.0,/min
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,9279-1,Respiratory rate,16.0,/min
+2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2022-05-09T23:11:37Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4a82-3b47ec948d7a,89204-2,Patient Health Questionnaire-9: Modified for Teens total score [Reported.PHQ.Teen],4.0,{score}
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,8302-2,Body Height,169.6,cm
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,0.0,{score}
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,29463-7,Body Weight,59.9,kg
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,39156-5,Body mass index (BMI) [Ratio],20.8,kg/m2
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,59576-9,Body mass index (BMI) [Percentile] Per age and sex,70.5,%
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,8462-4,Diastolic Blood Pressure,90.0,mm[Hg]
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,8480-6,Systolic Blood Pressure,117.0,mm[Hg]
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,8867-4,Heart rate,79.0,/min
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,9279-1,Respiratory rate,14.0,/min
+2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2025-04-15T02:00:21Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-090d-295c879d2a37,70274-6,Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ],4.0,{score}
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,8302-2,Body Height,153.2,cm
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,3.0,{score}
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,29463-7,Body Weight,47.4,kg
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,39156-5,Body mass index (BMI) [Ratio],20.2,kg/m2
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,59576-9,Body mass index (BMI) [Percentile] Per age and sex,72.5,%
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,8462-4,Diastolic Blood Pressure,84.0,mm[Hg]
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,8480-6,Systolic Blood Pressure,123.0,mm[Hg]
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,8867-4,Heart rate,92.0,/min
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,9279-1,Respiratory rate,12.0,/min
+2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2023-05-15T23:13:31Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-834b-7c22bf9cf9c4,89204-2,Patient Health Questionnaire-9: Modified for Teens total score [Reported.PHQ.Teen],0.0,{score}
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,8302-2,Body Height,175.2,cm
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,1.0,{score}
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,29463-7,Body Weight,64.6,kg
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,39156-5,Body mass index (BMI) [Ratio],21.1,kg/m2
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,59576-9,Body mass index (BMI) [Percentile] Per age and sex,65.1,%
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,8462-4,Diastolic Blood Pressure,86.0,mm[Hg]
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,8480-6,Systolic Blood Pressure,114.0,mm[Hg]
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,8867-4,Heart rate,67.0,/min
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,9279-1,Respiratory rate,13.0,/min
+2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2026-04-21T02:00:30Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,70274-6,Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ],4.0,{score}
+2026-04-21T02:44:19Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,aee7bbe1-0c45-c028-b8ea-8739978691a5,89204-2,Patient Health Questionnaire-9: Modified for Teens total score [Reported.PHQ.Teen],4.0,{score}
+2021-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QALY,QALY,9.0,a
+2022-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QALY,QALY,10.0,a
+2023-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QALY,QALY,11.0,a
+2024-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QALY,QALY,12.0,a
+2025-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QALY,QALY,13.0,a
+2026-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QALY,QALY,14.0,a
+2021-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,DALY,DALY,0.0,a
+2022-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,DALY,DALY,0.0,a
+2023-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,DALY,DALY,0.0,a
+2024-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,DALY,DALY,0.0,a
+2025-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,DALY,DALY,0.0,a
+2026-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,DALY,DALY,0.0,a
+2021-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QOLS,QOLS,1.0,{score}
+2022-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QOLS,QOLS,1.0,{score}
+2023-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QOLS,QOLS,1.0,{score}
+2024-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QOLS,QOLS,1.0,{score}
+2025-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QOLS,QOLS,1.0,{score}
+2026-03-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,,QOLS,QOLS,1.0,{score}
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,8302-2,Body Height,161.4,cm
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,4.0,{score}
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,29463-7,Body Weight,53.3,kg
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,39156-5,Body mass index (BMI) [Ratio],20.5,kg/m2
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,59576-9,Body mass index (BMI) [Percentile] Per age and sex,66.7,%
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,8462-4,Diastolic Blood Pressure,83.0,mm[Hg]
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,8480-6,Systolic Blood Pressure,119.0,mm[Hg]
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,8867-4,Heart rate,82.0,/min
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,9279-1,Respiratory rate,16.0,/min
+2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2024-05-20T22:57:29Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,70274-6,Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ],0.0,{score}
+2024-05-20T23:33:44Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4482-f13adfa8e7a0,89204-2,Patient Health Questionnaire-9: Modified for Teens total score [Reported.PHQ.Teen],1.0,{score}
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,8302-2,Body Height,167.3,cm
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,3.0,{score}
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,29463-7,Body Weight,58.4,kg
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,39156-5,Body mass index (BMI) [Ratio],20.9,kg/m2
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,59576-9,Body mass index (BMI) [Percentile] Per age and sex,63.0,%
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,8462-4,Diastolic Blood Pressure,83.0,mm[Hg]
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,8480-6,Systolic Blood Pressure,114.0,mm[Hg]
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,8867-4,Heart rate,83.0,/min
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,9279-1,Respiratory rate,13.0,/min
+2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2025-05-26T22:58:24Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,70274-6,Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ],3.0,{score}
+2025-05-26T23:39:20Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-4240-2a2348673815,89204-2,Patient Health Questionnaire-9: Modified for Teens total score [Reported.PHQ.Teen],25.0,{score}
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,8302-2,Body Height,168.0,cm
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,2.0,{score}
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,29463-7,Body Weight,59.1,kg
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,39156-5,Body mass index (BMI) [Ratio],21.0,kg/m2
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,59576-9,Body mass index (BMI) [Percentile] Per age and sex,62.4,%
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,8462-4,Diastolic Blood Pressure,84.0,mm[Hg]
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,8480-6,Systolic Blood Pressure,101.0,mm[Hg]
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,8867-4,Heart rate,90.0,/min
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,9279-1,Respiratory rate,14.0,/min
+2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-d969-bae362a58f19,72166-2,Tobacco smoking status,Never smoked tobacco (finding),
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,8302-2,Body Height,170.7,cm
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,72514-3,Pain severity - 0-10 verbal numeric rating [Score] - Reported,4.0,{score}
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,29463-7,Body Weight,60.1,kg
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,39156-5,Body mass index (BMI) [Ratio],20.6,kg/m2
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,59576-9,Body mass index (BMI) [Percentile] Per age and sex,50.0,%
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,8462-4,Diastolic Blood Pressure,86.0,mm[Hg]
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,8480-6,Systolic Blood Pressure,120.0,mm[Hg]
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,8867-4,Heart rate,85.0,/min
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,9279-1,Respiratory rate,13.0,/min
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,6690-2,Leukocytes [#/volume] in Blood by Automated count,3.8,10*3/uL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,789-8,Erythrocytes [#/volume] in Blood by Automated count,5.3,10*6/uL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,718-7,Hemoglobin [Mass/volume] in Blood,15.8,g/dL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,4544-3,Hematocrit [Volume Fraction] of Blood by Automated count,37.2,%
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,787-2,MCV [Entitic mean volume] in Red Blood Cells by Automated count,92.9,fL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,785-6,MCH [Entitic mass] by Automated count,31.1,pg
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,786-4,MCHC [Entitic Mass/volume] in Red Blood Cells by Automated count,33.4,g/dL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,788-0,Erythrocyte [DistWidth] in Blood by Automated count,42.0,fL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,777-3,Platelets [#/volume] in Blood by Automated count,185.3,10*3/uL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,32207-3,Platelet distribution width [Entitic volume] in Blood by Automated count,12.1,fL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,32623-1,Platelet [Entitic mean volume] in Blood by Automated count,11.7,fL
+2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,72166-2,Tobacco smoking status,Smokes tobacco daily (finding),
+2026-06-01T23:12:18Z,5e688e99-61b3-5c88-3f60-21df8aaced27,5e688e99-61b3-5c88-c107-d9cf46324ca7,89204-2,Patient Health Questionnaire-9: Modified for Teens total score [Reported.PHQ.Teen],3.0,{score}
+2021-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QALY,QALY,10.0,a
+2022-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QALY,QALY,11.0,a
+2023-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QALY,QALY,12.0,a
+2024-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QALY,QALY,13.0,a
+2025-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QALY,QALY,14.0,a
+2026-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QALY,QALY,15.0,a
+2021-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,DALY,DALY,0.0,a
+2022-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,DALY,DALY,0.0,a
+2023-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,DALY,DALY,0.0,a
+2024-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,DALY,DALY,0.0,a
+2025-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,DALY,DALY,0.0,a
+2026-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,DALY,DALY,0.0,a
+2021-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QOLS,QOLS,1.0,{score}
+2022-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QOLS,QOLS,1.0,{score}
+2023-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QOLS,QOLS,1.0,{score}
+2024-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QOLS,QOLS,1.0,{score}
+2025-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QOLS,QOLS,1.0,{score}
+2026-04-19T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,,QOLS,QOLS,1.0,{score}

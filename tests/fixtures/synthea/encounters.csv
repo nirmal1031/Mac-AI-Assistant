@@ -1,0 +1,35 @@
+Id,START,PATIENT,ENCOUNTERCLASS,DESCRIPTION,REASONDESCRIPTION
+76b20010-c318-5754-34eb-8914116da84d,2021-05-14T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,wellness,Well child visit (procedure),
+76b20010-c318-5754-badc-05437b4c03ce,2022-05-13T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,wellness,Well child visit (procedure),
+76b20010-c318-5754-622a-e41e1985aeef,2022-10-15T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,outpatient,Encounter for symptom (procedure),Otitis media (disorder)
+76b20010-c318-5754-0398-eeda4141fb9c,2023-05-19T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,wellness,Well child visit (procedure),
+76b20010-c318-5754-4ef9-e745ef98bf9b,2024-05-24T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,wellness,Well child visit (procedure),
+76b20010-c318-5754-0497-211daff5cf73,2025-04-08T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,outpatient,Encounter for symptom (procedure),Otitis media (disorder)
+76b20010-c318-5754-f516-fc49641bf75a,2025-05-30T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,wellness,Well child visit (procedure),
+76b20010-c318-5754-ca6e-cdb814bddfe3,2026-06-05T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,wellness,Well child visit (procedure),
+76b20010-c318-5754-92f6-be8b3353608c,2026-06-12T21:09:05Z,76b20010-c318-5754-8c85-983aa538522f,ambulatory,Encounter for check up (procedure),Patient referral for dental care (procedure)
+aee7bbe1-0c45-c028-5f49-b31d9dc5dead,2018-03-20T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,urgentcare,Urgent care clinic (environment),
+aee7bbe1-0c45-c028-7c12-fa4191a9ca55,2022-03-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,wellness,Well child visit (procedure),
+aee7bbe1-0c45-c028-1de1-09ba514b735f,2023-03-28T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,outpatient,Administration of vaccine to produce active immunity (procedure),
+aee7bbe1-0c45-c028-0024-e7f063a95cbc,2023-04-04T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,wellness,Well child visit (procedure),
+aee7bbe1-0c45-c028-ef68-7f157b230003,2023-04-18T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,outpatient,Administration of vaccine to produce active immunity (procedure),
+aee7bbe1-0c45-c028-fe14-8332aa2e5848,2023-06-25T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,outpatient,Encounter for symptom (procedure),Otitis media (disorder)
+aee7bbe1-0c45-c028-a7f9-b508cd326be0,2024-04-09T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,wellness,Well child visit (procedure),
+5e688e99-61b3-5c88-4a82-3b47ec948d7a,2022-05-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,wellness,Well child visit (procedure),
+aee7bbe1-0c45-c028-5255-dec13952d7bf,2024-04-23T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,ambulatory,Encounter for check up (procedure),Gingivitis (disorder)
+5e688e99-61b3-5c88-df81-aff7434956cc,2022-05-23T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,ambulatory,Encounter for check up (procedure),Gingivitis (disorder)
+5e688e99-61b3-5c88-fa0b-cfdcc601e3ae,2022-07-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,outpatient,Administration of vaccine to produce active immunity (procedure),
+aee7bbe1-0c45-c028-090d-295c879d2a37,2025-04-15T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,wellness,Well child visit (procedure),
+5e688e99-61b3-5c88-dca4-a20bbbf519cb,2022-08-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,outpatient,Administration of vaccine to produce active immunity (procedure),
+5e688e99-61b3-5c88-834b-7c22bf9cf9c4,2023-05-15T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,wellness,Well child visit (procedure),
+aee7bbe1-0c45-c028-7714-651c273a0c41,2025-04-29T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,ambulatory,Encounter for check up (procedure),Patient referral for dental care (procedure)
+aee7bbe1-0c45-c028-b8ea-8739978691a5,2026-04-21T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,wellness,Well child visit (procedure),
+aee7bbe1-0c45-c028-2fb6-8e997f5250f8,2026-05-05T01:35:17Z,aee7bbe1-0c45-c028-1e62-1f4cdb30c273,ambulatory,Encounter for check up (procedure),Patient referral for dental care (procedure)
+5e688e99-61b3-5c88-5b4d-993e2d84a561,2024-01-27T10:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,ambulatory,Encounter for symptom (procedure),Viral sinusitis (disorder)
+5e688e99-61b3-5c88-4482-f13adfa8e7a0,2024-05-20T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,wellness,Well child visit (procedure),
+5e688e99-61b3-5c88-4240-2a2348673815,2025-05-26T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,wellness,Well child visit (procedure),
+5e688e99-61b3-5c88-6f20-0f700248ea3d,2025-06-09T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,ambulatory,Encounter for check up (procedure),Gingivitis (disorder)
+5e688e99-61b3-5c88-577a-18f39cdefbe2,2025-07-31T20:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,ambulatory,Encounter for symptom (procedure),Acute bronchitis (disorder)
+5e688e99-61b3-5c88-d969-bae362a58f19,2025-08-11T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,urgentcare,Urgent care clinic (environment),
+5e688e99-61b3-5c88-cbbb-3c7a1c009f4a,2025-08-25T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,ambulatory,Encounter for check up (procedure),Patient referral for dental care (procedure)
+5e688e99-61b3-5c88-c107-d9cf46324ca7,2026-06-01T22:32:40Z,5e688e99-61b3-5c88-3f60-21df8aaced27,wellness,Well child visit (procedure),

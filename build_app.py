@@ -16,6 +16,15 @@ for package in ('mlx', 'mlx_whisper'):
     binaries += pkg_binaries
     hiddenimports += pkg_hidden
 
+# Patient database: SQLCipher is a compiled extension, and keyring finds its macOS Keychain
+# backend through package metadata, so both are collected whole (metadata included).
+for package in ('sqlcipher3', 'keyring'):
+    pkg_datas, pkg_binaries, pkg_hidden = collect_all(package)
+    datas += pkg_datas
+    binaries += pkg_binaries
+    hiddenimports += pkg_hidden
+hiddenimports.append('keyring.backends.macOS')
+
 # Additional hidden imports required for runtime
 hiddenimports.extend([
     'streamlit.web.bootstrap',
