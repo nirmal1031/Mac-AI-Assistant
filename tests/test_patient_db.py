@@ -186,3 +186,46 @@ def test_age_on():
     from datetime import date
     assert age_on("1980-05-17", date(2026, 5, 16)) == 45
     assert age_on("1980-05-17", date(2026, 5, 17)) == 46
+
+
+def test_notes_keep_every_version_when_amended(db):
+    jane = add_jane(db)
+    physio = db.as_user("physio-sam", "allied")
+    first = physio.add_note(jane, "Treatment / exercise plan", "Home exercises",
+                            "Quad sets 3x10 daily", follow_up="2099-02-01")
+    physio.add_note(jane, "Progress note", "Week 2", "Less pain on stairs")
+    second = physio.amend_note(first, "Quad sets 3x15 daily", reason="progressed load")
+    db.as_user("dr-bo", "doctor").amend_note(second, "Quad sets 3x15 daily, add step-ups", reason="added step-ups")
+
+    current = db.notes(jane)
+    assert [n["title"] for n in current] == ["Home exercises", "Week 2"]  # latest versions only
+    plan = current[0]
+    assert plan["body"].endswith("add step-ups") and plan["created_by"] == "dr-bo"
+    assert [v["body"] for v in plan["history"]] == ["Quad sets 3x15 daily", "Quad sets 3x10 daily"]
+    assert plan["follow_up"] is None  # an amendment states its own follow-up
+    assert len(db.records("clinical_notes", jane)) == 4  # nothing was overwritten
+    assert [n["kind"] for n in db.notes(jane, kinds=["Progress note"])] == ["Progress note"]
+    amends = [e for e in db.audit_log(jane) if e["action"] == "amend"]
+    assert len(amends) == 2 and "progressed load" in amends[1]["detail"]
+
+
+def test_notes_are_validated_and_only_the_latest_version_can_be_amended(db):
+    jane = add_jane(db)
+    with pytest.raises(PatientDBError, match="Note type"):
+        db.add_note(jane, "Gossip", "t", "b")
+    with pytest.raises(PatientDBError, match="title and some text"):
+        db.add_note(jane, "Assessment", " ", "b")
+    note = db.add_note(jane, "Assessment", "t", "b")
+    with pytest.raises(PatientDBError, match="why"):
+        db.amend_note(note, "b2", reason=" ")
+    db.amend_note(note, "b2", reason="typo")
+    with pytest.raises(PatientDBError, match="already been amended"):
+        db.amend_note(note, "b3", reason="again")
+
+
+def test_notes_are_exported_and_deleted_with_the_patient(db):
+    jane = add_jane(db)
+    db.add_note(jane, "Counselling session", "Session 1", "Discussed sleep")
+    assert db.export_patient(jane)["clinical_notes"][0]["title"] == "Session 1"
+    db.delete_patient(jane)
+    assert db.records("clinical_notes", jane) == []

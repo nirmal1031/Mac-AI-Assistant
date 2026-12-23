@@ -86,6 +86,21 @@ CREATE TABLE IF NOT EXISTS assessments (
     result_json  TEXT NOT NULL,             -- the Assessment, as JSON
     model        TEXT NOT NULL
 );
+-- Written clinical records: assessments, progress notes, exercise plans, follow-ups. Never
+-- overwritten: an amendment is a new row pointing at the version it replaces.
+CREATE TABLE IF NOT EXISTS clinical_notes (
+    id           INTEGER PRIMARY KEY,
+    patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    created_at   TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    author_role  TEXT NOT NULL,
+    kind         TEXT NOT NULL,
+    title        TEXT NOT NULL,
+    body         TEXT NOT NULL,
+    follow_up    TEXT,                      -- ISO date of the next review, if any
+    amends       INTEGER REFERENCES clinical_notes(id),
+    amend_reason TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS reports (
     id           INTEGER PRIMARY KEY,
     patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
@@ -130,7 +145,10 @@ CREATE INDEX IF NOT EXISTS audit_by_patient ON audit_log(patient_id, at);
 """
 
 # Tables whose rows belong to one patient, in the order an export lists them.
-PATIENT_TABLES = ("encounters", "symptoms", "observations", "conditions", "attachments", "assessments", "reports")
+PATIENT_TABLES = ("encounters", "symptoms", "observations", "conditions", "clinical_notes", "attachments",
+                  "assessments", "reports")
+
+NOTE_KINDS = ("Assessment", "Progress note", "Treatment / exercise plan", "Counselling session", "Follow-up")
 
 
 class PatientDBError(Exception):
@@ -395,9 +413,68 @@ class PatientDB:
         if table not in PATIENT_TABLES:
             raise PatientDBError(f"Unknown table {table!r}")
         order = {"encounters": "started_at", "conditions": "onset", "attachments": "added_at",
-                 "assessments": "created_at", "reports": "created_at"}.get(table, "recorded_at")
+                 "assessments": "created_at", "reports": "created_at",
+                 "clinical_notes": "created_at"}.get(table, "recorded_at")
         columns = "id, patient_id, filename, mime_type, added_at" if table == "attachments" else "*"
         return self._rows(f"SELECT {columns} FROM {table} WHERE patient_id = ? ORDER BY {order} DESC", (patient_id,))
+
+    # --- Clinical notes ------------------------------------------------------
+    def _check_note(self, kind, title, body, follow_up):
+        if kind not in NOTE_KINDS:
+            raise PatientDBError(f"Note type must be one of {', '.join(NOTE_KINDS)}")
+        if not title.strip() or not body.strip():
+            raise PatientDBError("A note needs a title and some text")
+        return None if follow_up in (None, "") else _iso_date(follow_up)
+
+    @needs("edit_records")
+    def add_note(self, patient_id, kind, title, body, follow_up=None):
+        follow_up = self._check_note(kind, title, body, follow_up)
+        return self._write(
+            "INSERT INTO clinical_notes (patient_id, created_at, created_by, author_role, kind, title, body, follow_up) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (patient_id, _now(), self.user, self.role or "system", kind, title.strip(), body.strip(), follow_up),
+            {"action": "create", "entity": "clinical_note", "patient_id": patient_id, "detail": kind},
+        )
+
+    @needs("edit_records")
+    def amend_note(self, note_id, body, reason, title=None, follow_up=None):
+        """Replace a note with a corrected version. The original is kept, linked by ``amends``."""
+        rows = self._rows("SELECT * FROM clinical_notes WHERE id = ?", (note_id,))
+        if not rows:
+            raise PatientDBError("No such note")
+        original = rows[0]
+        if self._rows("SELECT 1 FROM clinical_notes WHERE amends = ?", (note_id,)):
+            raise PatientDBError("This note has already been amended; amend its latest version")
+        if not reason.strip():
+            raise PatientDBError("Say why the note is being amended")
+        title = original["title"] if title is None else title
+        follow_up = self._check_note(original["kind"], title, body, follow_up)
+        return self._write(
+            "INSERT INTO clinical_notes (patient_id, created_at, created_by, author_role, kind, title, body, "
+            "follow_up, amends, amend_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (original["patient_id"], _now(), self.user, self.role or "system", original["kind"], title.strip(),
+             body.strip(), follow_up, note_id, reason.strip()),
+            {"action": "amend", "entity": "clinical_note", "patient_id": original["patient_id"],
+             "detail": f"amends note {note_id}: {reason.strip()}"},
+        )
+
+    @needs("view_patients")
+    def notes(self, patient_id, kinds=None):
+        """Current notes (latest version of each), newest first, each with ``history``: the
+        versions it replaced, newest first."""
+        rows = self._rows("SELECT * FROM clinical_notes WHERE patient_id = ? ORDER BY id", (patient_id,))
+        by_id = {r["id"]: r for r in rows}
+        replaced = {r["amends"] for r in rows if r["amends"]}
+        current = []
+        for row in reversed(rows):
+            if row["id"] in replaced or (kinds and row["kind"] not in kinds):
+                continue
+            history, earlier = [], row["amends"]
+            while earlier:
+                history.append(by_id[earlier])
+                earlier = by_id[earlier]["amends"]
+            current.append({**row, "history": history})
+        return current
 
     @needs("view_patients")
     def get_attachment(self, attachment_id):

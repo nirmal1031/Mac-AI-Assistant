@@ -6,7 +6,8 @@ import pandas as pd
 import streamlit as st
 
 from medassist.patients import synthea
-from medassist.patients.db import SEXES, PatientDBError, age_on
+from medassist.auth.roles import ROLES
+from medassist.patients.db import NOTE_KINDS, SEXES, PatientDBError, age_on
 from medassist.patients.keystore import KeystoreError
 from medassist.auth.roles import can
 from medassist.ui.common import current_role, get_session_db, patient_label
@@ -109,14 +110,19 @@ active = [c for c in conditions if not c["resolved"]]
 encounters = db.records("encounters", patient_id)
 observations = db.records("observations", patient_id)
 
-tabs = st.tabs(["Overview", "Visits", "Symptoms", "Vitals & labs", "Assessments", "Files", "Record"])
+notes = db.notes(patient_id)
+follow_ups = sorted((n for n in notes if n["follow_up"] and n["follow_up"] >= date.today().isoformat()),
+                    key=lambda n: n["follow_up"])
+
+tabs = st.tabs(["Overview", "Visits", "Symptoms", "Vitals & labs", "Notes", "Assessments", "Files", "Record"])
 
 with tabs[0]:
-    m = st.columns(4)
+    m = st.columns(5)
     m[0].metric("Age", f"{age_on(patient['birth_date'])} y")
     m[1].metric("Sex", patient["sex"])
     m[2].metric("Active conditions", len(active))
     m[3].metric("Last visit", when(encounters[0]["started_at"])[:10] if encounters else "—")
+    m[4].metric("Next follow-up", follow_ups[0]["follow_up"] if follow_ups else "—")
     st.markdown("**Active conditions**")
     st.markdown("\n".join(f"- {c['name']} (since {when(c['onset'])[:10]})" for c in active) or "None recorded.")
     if observations:
@@ -189,6 +195,51 @@ with tabs[3]:
         st.caption("No measurements recorded.")
 
 with tabs[4]:
+    if follow_ups:
+        st.markdown("**Upcoming follow-ups**")
+        st.markdown("\n".join(f"- **{n['follow_up']}** · {n['title']} ({n['created_by']})" for n in follow_ups))
+    with st.expander("Add a note"):
+        with st.form("add_note", clear_on_submit=True):
+            c = st.columns([2, 3, 2])
+            kind = c[0].selectbox("Note type", NOTE_KINDS, key="note_kind")
+            title = c[1].text_input("Title", placeholder="e.g. Knee ROM assessment, home exercise plan")
+            follow_up = c[2].date_input("Follow-up (optional)", value=None, min_value=date.today())
+            body = st.text_area("Note", height=160,
+                                placeholder="Findings, measurements, plan, exercises with sets and reps...")
+            if st.form_submit_button("Save note"):
+                try:
+                    db.add_note(patient_id, kind, title, body, follow_up)
+                    st.toast("Note saved.")
+                    st.rerun()
+                except PatientDBError as e:
+                    st.error(str(e))
+    shown_kinds = st.multiselect("Show", NOTE_KINDS, placeholder="All note types", key="note_filter")
+    for note in (n for n in notes if not shown_kinds or n["kind"] in shown_kinds):
+        amended = " · amended" if note["history"] else ""
+        label = f"{when(note['created_at'])} · {note['kind']} · {note['title']}{amended}"
+        with st.expander(label):
+            st.caption(f"By {note['created_by']} ({ROLES.get(note['author_role'], note['author_role'])})"
+                       + (f" · follow-up {note['follow_up']}" if note["follow_up"] else ""))
+            st.markdown(note["body"])
+            if note["history"]:
+                st.caption(f"Amended: {note['amend_reason']}")
+                for old in note["history"]:
+                    st.markdown(f"_Earlier version, {when(old['created_at'])} by {old['created_by']}:_")
+                    st.text(old["body"])
+            with st.form(f"amend_{note['id']}"):
+                new_body = st.text_area("Amended text", note["body"], key=f"amend_body_{note['id']}")
+                reason = st.text_input("Reason for the amendment", key=f"amend_reason_{note['id']}")
+                if st.form_submit_button("Amend note"):
+                    try:
+                        db.amend_note(note["id"], new_body, reason, follow_up=note["follow_up"])
+                        st.toast("Note amended; the earlier version is kept.")
+                        st.rerun()
+                    except PatientDBError as e:
+                        st.error(str(e))
+    if not notes:
+        st.caption("No notes yet.")
+
+with tabs[5]:
     saved = db.records("assessments", patient_id)
     if not saved:
         st.caption("No saved assessments. Run a Symptom Check and save it to this patient's record.")
@@ -205,7 +256,7 @@ with tabs[4]:
                 st.markdown(f"- **{c['name']}** ({c['likelihood']})")
             st.caption(f"Model: {item['model']}. Decision support only, not a diagnosis.")
 
-with tabs[5]:
+with tabs[6]:
     with st.form("add_file", clear_on_submit=True):
         upload = st.file_uploader("Add a file (image, PDF, report)")
         if st.form_submit_button("Add file to record") and upload is not None:
@@ -223,7 +274,7 @@ with tabs[5]:
             st.download_button("Download", data["data"], file_name=data["filename"], mime=data["mime_type"],
                                key=f"download_file_{f['id']}")
 
-with tabs[6]:
+with tabs[7]:
     with st.form("edit_patient"):
         c = st.columns(2)
         first = c[0].text_input("First name", patient["first_name"])

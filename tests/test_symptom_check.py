@@ -151,3 +151,20 @@ def test_assessment_can_be_saved_to_a_patients_record(page):
     assert any(flag.startswith("Chest pain") for flag in stored["rule_flags"])
     assert stored["assessment"]["summary"] == ASSESSMENT["summary"]
     assert any("Saved to Jane Synthetic" in s.value for s in page.success)
+
+
+def test_allied_health_workers_can_save_assessments():
+    """A physiotherapist saves a Symptom Check to the record, like doctors and nurses."""
+    from medassist.patients import keystore
+    from medassist.patients.db import PatientDB
+
+    db = PatientDB(config.PATIENTS_PATH, keystore.get_or_create_key())
+    jane = db.add_patient("Jane", "Synthetic", "1980-05-17", "Female", is_synthetic=True)
+    app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app, "allied", username="physio-sam")
+    app.run()
+    analyze(app, "Knee pain after a fall, swelling, can still walk")
+    app.selectbox(key="save_patient").set_value(jane).run()
+    app.button(key="save_assessment").click().run()
+    assert not app.exception
+    assert db.records("assessments", jane)[0]["created_by"] == "physio-sam"
