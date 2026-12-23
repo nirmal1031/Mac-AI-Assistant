@@ -11,6 +11,8 @@ permissions:
 jobs:
   gemini-audit:
     runs-on: ubuntu-latest
+    # Each model gets up to 3 minutes, so a long fallback chain needs headroom.
+    timeout-minutes: 60
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -24,6 +26,32 @@ jobs:
         run: |
           git diff origin/${{ github.base_ref }}...HEAD > pr.diff
           echo "Diff size: $(wc -l < pr.diff) lines"
+
+      - name: List Gemini models to try
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          # Ask the API which models this key can use, rather than hard-coding names that
+          # Google renames and retires. Keep text models that can generate content, ordered
+          # most capable first: pro, then flash, then flash-lite, newest version first.
+          curl -sSf -H "x-goog-api-key: $GEMINI_API_KEY" \
+            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000" \
+            | jq -r '
+                [ .models[]
+                  | select(.supportedGenerationMethods | index("generateContent"))
+                  | .name | sub("^models/"; "")
+                  | select(startswith("gemini-"))
+                  | select(test("embedding|image|tts|audio|live|robotics|computer-use") | not)
+                  | { name: .,
+                      tier: (if test("lite") then 2 elif test("flash") then 1 elif test("pro") then 0 else 3 end),
+                      version: ((capture("^gemini-(?<v>[0-9]+(\\.[0-9]+)?)") | .v | tonumber) // 0) } ]
+                | sort_by(.tier, -.version) | .[].name' > models.txt
+          echo "Models to try, in order:"
+          cat models.txt
+          if [ ! -s models.txt ]; then
+            echo "::error::The API key can't use any Gemini text model."
+            exit 1
+          fi
 
       - name: Run Gemini adversarial review
         env:
@@ -42,10 +70,33 @@ jobs:
             echo "End with either: VERDICT: PASS or VERDICT: FAIL."
             echo ""
             cat pr.diff
-          } | gemini --skip-trust -p "Audit the piped diff against the instructions." > audit_report.md
+          } > prompt.txt
 
+          # Try each model until one returns a complete review (one that ends with a verdict).
+          # An overloaded or unavailable model (e.g. HTTP 503) just moves on to the next one.
+          : > audit_report.md
+          while read -r model; do
+            echo "::group::Trying $model"
+            if timeout 180 gemini --skip-trust -m "$model" \
+                 -p "Audit the piped diff against the instructions." \
+                 < prompt.txt > attempt.md 2> attempt.err \
+               && grep -q "VERDICT:" attempt.md; then
+              echo "Review completed by $model"
+              echo "::endgroup::"
+              { echo "_Reviewed by \`$model\`._"; echo; cat attempt.md; } > audit_report.md
+              break
+            fi
+            echo "$model did not complete the review:"
+            grep -oE '"(code|status|message)": ?"?[^",}]+' attempt.err | sort -u | head -3 || true
+            echo "::endgroup::"
+          done < models.txt
+
+          if [ ! -s audit_report.md ]; then
+            echo "::error::No Gemini model could complete the review. Rerun this check later."
+            exit 1
+          fi
           cat audit_report.md
-          
+
       - name: Comment review on PR
         uses: actions/github-script@v7
         with:
