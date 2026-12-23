@@ -28,14 +28,55 @@ A privacy-focused, native macOS desktop AI application powered by local LLM infe
 
 ## Prerequisites
 
-1. **Install Ollama:** Download and install Ollama from [ollama.com](https://ollama.com).
-2. **Pull the Model:** Run the following command in your terminal to download the Qwen 3.5 9B model:
-   ```bash
-   ollama pull qwen3.5:9b
+* A Mac with Apple Silicon (M1/M2/M3/M4)
+* Python 3.11 or newer
+* **Ollama:** download and install it from [ollama.com](https://ollama.com), then pull the model:
+  ```bash
+  ollama pull qwen3.5:9b
+  ```
+
+---
 
 ## Installation & Running from Source
 
-### 1. Clone the Repository
+### 1. Clone the repository
 ```bash
-git clone [https://github.com/nirmal1031/Mac-AI-Assistant.git](https://github.com/nirmal1031/Mac-AI-Assistant.git)
+git clone https://github.com/nirmal1031/Mac-AI-Assistant.git
 cd Mac-AI-Assistant
+```
+
+### 2. Create a virtual environment and install dependencies
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 3. Run the app
+As a native desktop window. This starts Ollama for you if it isn't already running, and stops it again when you close the window:
+```bash
+python desktop.py
+```
+
+Or in a browser, which is handy while developing. Start Ollama yourself first with `ollama serve`, then:
+```bash
+streamlit run app.py
+```
+
+---
+
+## Running the Tests
+The tests mock Ollama and the image API, so they need no running server or network access:
+```bash
+pip install pytest
+pytest
+```
+
+---
+
+## Building the macOS App
+```bash
+pip install pyinstaller
+python build_app.py
+```
+The app bundle is written to `dist/AIAssistant.app`. Ollama must still be installed on any Mac that runs it, with the model pulled.
