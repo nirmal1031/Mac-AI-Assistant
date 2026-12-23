@@ -50,7 +50,8 @@ def test_chat_sends_history_and_slider_settings_to_ollama(at):
     kwargs = chat.call_args.kwargs
     assert kwargs["model"] == "qwen3.5:9b"
     assert kwargs["options"] == {"temperature": 0.3, "num_ctx": 4096}
-    assert kwargs["messages"] == [{"role": "user", "content": "What causes a fever?"}]
+    assert kwargs["messages"][0]["role"] == "system" and "do not diagnose" in kwargs["messages"][0]["content"]
+    assert kwargs["messages"][1:] == [{"role": "user", "content": "What causes a fever?"}]
     assert at.session_state["messages"][-1] == {"role": "assistant", "content": "Hello from the model"}
 
 

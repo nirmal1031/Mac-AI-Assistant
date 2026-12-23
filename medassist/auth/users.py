@@ -195,10 +195,11 @@ def authenticate(db, username, password):
     error = None
     with db._lock, db._db:
         row = _row(db, username)
-        as_attempt = db.as_user(row["username"] if row else username, None)
+        # An unknown username isn't recorded: people sometimes type their password there.
+        as_attempt = db.as_user(row["username"] if row else "(unknown username)", None)
         if row is None:
             _verify(_DUMMY_HASH, password)
-            as_attempt._audit("login_failed", "user", username, detail="unknown username")
+            as_attempt._audit("login_failed", "user", None, detail="unknown username")
             error = "Wrong username or password."
         elif not row["active"]:
             as_attempt._audit("login_failed", "user", row["username"], detail="account deactivated")

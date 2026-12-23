@@ -1,0 +1,15 @@
+# Privacy settings for `streamlit run app.py`. desktop.py passes the same options itself,
+# because the bundled app doesn't read this file. Keep the two in step.
+
+[browser]
+# Streamlit's usage statistics would send page names and a machine ID off this Mac.
+gatherUsageStats = false
+
+[server]
+# Only this Mac can reach the app; by default Streamlit listens on every network interface.
+address = "127.0.0.1"
+
+[client]
+# Tables' built-in "Download as CSV" would bypass export permissions and the audit log.
+disableDataExport = true
+toolbarMode = "minimal"

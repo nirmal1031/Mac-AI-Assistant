@@ -14,9 +14,10 @@ A privacy-focused, native macOS desktop AI application powered by local LLM infe
 * **Clinical Notes:** Assessments, progress notes, treatment and exercise plans, counselling sessions and follow-ups, for every clinician including physiotherapists and counsellors. Amending a note keeps every earlier version.
 * **Health Reports:** A report per patient over a chosen period: conditions, measurements with trend charts, visits, symptom timeline, clinical notes and earlier assessments with their citations. Optionally adds an AI review by the local model (summary, trends, concerns, follow-up, and exercise or rehabilitation ideas). Download as PDF or save on the record.
 * **Dashboard:** Charts and a filterable table across all patients: age and sex, common conditions, visits per month, measurements across patients, and frequent symptoms and visit reasons.
+* **Safety Checks:** A rule-based emergency screen runs before the model and doesn't depend on it, covering chest pain, stroke, breathing, anaphylaxis, bleeding, suicide risk, sepsis, seizures, infant fever, pregnancy, head injury, diabetic emergencies, poisoning, cauda equina and more, including clinical abbreviations (SOB, CP, LOC). Any model output that reads as a diagnosis is flagged on screen.
 * **Native Desktop Experience:** Runs as a standalone macOS application via `pywebview` rather than forcing open browser tabs.
 * **Configurable Model Parameters:** Adjust temperature, top-p, and context windows dynamically inside the sidebar UI.
-* **Nothing Leaves Your Mac:** All text processing, chat history, and prompt handling stay on your device; the app makes no calls to outside services.
+* **Nothing Leaves Your Mac:** All text processing, chat history, and prompt handling stay on your device; the app makes no calls to outside services. Streamlit's usage statistics are off, the app only listens on this Mac (`127.0.0.1`), and Ollama is pinned to the local server. The only thing ever sent online is a topic you type on the Literature page.
 
 ---
 
@@ -74,9 +75,11 @@ streamlit run app.py
 ## Running the Tests
 The tests mock Ollama, so they need no running server or network access:
 ```bash
-pip install pytest
+pip install pytest pypdf
 pytest
 ```
+
+`scripts/safety_eval.py` runs emergency and routine cases through the real local model (needs `ollama serve`, about a minute per case; `--quick` runs three). It fails if a rule-based emergency warning is missed or the model's output reads as a diagnosis.
 
 ---
 

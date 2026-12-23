@@ -38,6 +38,14 @@ def wait_for_server(url, timeout=15):
             time.sleep(0.5)
     return False
 
+
+PRIVACY_OPTIONS = {
+    "browser.gatherUsageStats": False,
+    "client.disableDataExport": True,
+    "client.toolbarMode": "minimal",
+}
+
+
 def run_streamlit():
     # Runs Streamlit using internal bootstrap without CLI sys.exit triggers.
     app_script_path = get_resource_path("app.py")
@@ -50,6 +58,9 @@ def run_streamlit():
         "server.port": 8501,
         "server.address": "127.0.0.1",
         "global.developmentMode": False,
+        # Same privacy settings as .streamlit/config.toml, which the bundled app doesn't read:
+        # no usage statistics leave the Mac, and tables have no unaudited CSV download.
+        **PRIVACY_OPTIONS,
         "_is_running_with_streamlit": True
     }
     
@@ -90,6 +101,9 @@ def main ():
 
     # allow server time to initialize
     time.sleep(2)
+
+    # Let the PDF, JSON and CSV download buttons save files (pywebview blocks downloads by default).
+    webview.settings["ALLOW_DOWNLOADS"] = True
 
     # create standalone macod desktop window
     webview.create_window(
