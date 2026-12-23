@@ -13,15 +13,16 @@ hiddenimports.extend([
     'streamlit.runtime',
     'ollama',
     'webview',
-    'requests',
-    'PIL'
 ])
 
 cli_datas = [f"--add-data={src}:{dst}" for src, dst in datas]
 cli_hidden = [f"--hidden-import={mod}" for mod in hiddenimports]
 
-# Add app.py entry script
+# Streamlit runs app.py and the medassist pages as scripts, so they are bundled as
+# source files, not analysed imports. Third-party modules they import must be listed
+# in hiddenimports above.
 cli_datas.append("--add-data=app.py:.")
+cli_datas.append("--add-data=medassist:medassist")
 
 pyinstaller_cmd = [
     "pyinstaller",
