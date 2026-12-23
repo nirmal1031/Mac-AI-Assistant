@@ -34,7 +34,7 @@ def test_symptom_check_is_the_default_page():
 
 
 def test_assistant_page_defaults(at):
-    assert at.title[0].value == "🩺 Medical AI Assistant"
+    assert at.title[0].value == "🩺 MedAssist"
     assert at.sidebar.slider[0].value == 0.7
     assert at.sidebar.select_slider[0].value == 8192
 

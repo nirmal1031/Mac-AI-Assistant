@@ -1,6 +1,6 @@
-# Mac AI Assistant
+# MedAssist
 
-A privacy-focused, native macOS desktop AI application powered by local LLM inference (**Ollama**) and **Streamlit** wrapped in a native **pywebview** desktop window. Designed specifically for Apple Silicon (M1/M2/M3/M4) Macs.
+A local-only medical decision-support assistant for doctors, nurses and allied health workers: symptom checks by text, voice or photo, an offline journal and patent library, encrypted patient records with health reports and dashboards. It runs as a native macOS desktop app on Apple Silicon (M1/M2/M3/M4), with local LLM inference (**Ollama**) and **Streamlit** in a native **pywebview** window. Nothing about patients leaves the Mac, and its output is decision support, never a diagnosis.
 
 ---
 
@@ -88,4 +88,4 @@ pytest
 pip install pyinstaller
 python build_app.py
 ```
-The app bundle is written to `dist/AIAssistant.app`. Ollama must still be installed on any Mac that runs it, with the model pulled.
+The app bundle is written to `dist/MedAssist.app`. Ollama must still be installed on any Mac that runs it, with the model pulled.
