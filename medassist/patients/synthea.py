@@ -53,7 +53,9 @@ def _clean_name(name):
 
 
 def _clean_condition(description):
-    return re.sub(r"\s*\((disorder|finding|situation|person)\)$", "", description).strip()
+    """Drop SNOMED's semantic tag: "Gingivitis (disorder)" -> "Gingivitis"."""
+    return re.sub(r"\s*\((disorder|finding|situation|person|procedure|environment|regime/therapy)\)$",
+                  "", description).strip()
 
 
 def import_csv(db, directory, max_patients=None):
@@ -92,7 +94,7 @@ def _import(db, directory, max_patients, known):
             continue
         encounter_ids[row["Id"]] = db.add_encounter(
             patient_id, row["START"], kind=row["ENCOUNTERCLASS"],
-            reason=row["REASONDESCRIPTION"] or row["DESCRIPTION"], external_id=row["Id"],
+            reason=_clean_condition(row["REASONDESCRIPTION"] or row["DESCRIPTION"]), external_id=row["Id"],
         )
         counts["encounters"] += 1
         per_patient[patient_id]["encounters"] += 1

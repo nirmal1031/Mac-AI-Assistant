@@ -229,3 +229,13 @@ def test_notes_are_exported_and_deleted_with_the_patient(db):
     assert db.export_patient(jane)["clinical_notes"][0]["title"] == "Session 1"
     db.delete_patient(jane)
     assert db.records("clinical_notes", jane) == []
+
+
+def test_a_user_handle_made_during_a_batch_stays_inside_it(db):
+    """Found by the Gemini PR audit: such a handle committed part of the batch on its own."""
+    with pytest.raises(RuntimeError):
+        with db.batch():
+            add_jane(db)
+            db.as_user("dr-bo", "doctor").add_patient("Omar", "Example", "2001-12-01", "Male", is_synthetic=True)
+            raise RuntimeError("import failed half way")
+    assert db.list_patients() == []  # nothing committed, including the handle's write
