@@ -7,6 +7,8 @@ import urllib.request
 import webview
 import streamlit.web.bootstrap as bootstrap
 
+from medassist import config
+
 
 def get_resource_path(relative_path):
     # Get absolute path to resource, work for dev and for PyInstaller bundle.
@@ -91,7 +93,7 @@ def main ():
 
     # create standalone macod desktop window
     webview.create_window(
-        title="🤖 DAMN BOT",
+        title=config.APP_NAME,
         url="http://localhost:8501",
         width=1200,
         height=800,
