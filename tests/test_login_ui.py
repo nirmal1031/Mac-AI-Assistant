@@ -1,0 +1,158 @@
+"""The sign-in gate in app.py: first run, sign-in, forced password change, inactivity,
+deactivation, role-based pages, and the administrator's account management."""
+
+import time
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from medassist import config
+from medassist.auth import users
+from medassist.patients import keystore
+from medassist.patients.db import PatientDB
+from tests.fakes import TEST_PASSWORD, sign_in
+
+APP = str(Path(__file__).resolve().parents[1] / "app.py")
+
+
+def new_app():
+    return AppTest.from_file(APP, default_timeout=30)
+
+
+def database():
+    return PatientDB(config.PATIENTS_PATH, keystore.get_or_create_key())
+
+
+def fields(app):
+    return {t.label: t for t in app.text_input}
+
+
+def titles(app):
+    return [t.value for t in app.title]
+
+
+def press(app, label):
+    next(b for b in app.button if b.label == label).click().run()
+    assert not app.exception
+
+
+def test_first_run_creates_the_administrator():
+    app = new_app()
+    app.run()
+    assert "Welcome" in titles(app)[0]
+    f = fields(app)
+    f["Username"].set_value("admin")
+    f["Your name"].set_value("Ada Admin")
+    f["Password"].set_value(TEST_PASSWORD)
+    f["Password again"].set_value(TEST_PASSWORD)
+    press(app, "Create administrator")
+    assert app.session_state["user"]["role"] == "admin"
+    assert users.get_user(database(), "admin")["role"] == "admin"
+
+
+def test_no_page_is_shown_until_someone_signs_in():
+    sign_in(new_app(), "doctor")  # an account exists, but this app isn't signed in
+    app = new_app()
+    app.run()
+    assert titles(app) == ["🩺 Sign in to MedAssist"]
+    assert not app.text_area  # the Symptom Check page didn't run
+
+
+def test_signing_in_with_the_wrong_and_right_password():
+    sign_in(new_app(), "nurse")
+    app = new_app()
+    app.run()
+    app.text_input(key="login_username").set_value("test-nurse")
+    app.text_input(key="login_password").set_value("not the password")
+    press(app, "Sign in")
+    assert any("Wrong username or password" in e.value for e in app.error)
+
+    app.text_input(key="login_password").set_value(TEST_PASSWORD)
+    press(app, "Sign in")
+    assert app.session_state["user"]["username"] == "test-nurse"
+    assert "🩺 Symptom Check" in titles(app)
+
+
+def test_a_temporary_password_must_be_changed_first():
+    db = database()
+    users.create_user(db, "newnurse", "New Nurse", "nurse", "temporary pass 123")
+    app = new_app()
+    app.session_state["user"] = users.get_user(db, "newnurse")
+    app.session_state["last_activity"] = time.time()
+    app.run()
+    assert titles(app) == ["Choose a new password"]
+    f = fields(app)
+    f["Current password"].set_value("temporary pass 123")
+    f["New password"].set_value("my own new passphrase")
+    f["New password again"].set_value("my own new passphrase")
+    press(app, "Change password")
+    assert "🩺 Symptom Check" in titles(app)
+
+
+def test_inactivity_signs_the_user_out_and_clears_the_session():
+    app = new_app()
+    sign_in(app, "doctor")
+    app.run()
+    app.session_state["symptom_text"] = "something a previous user typed"
+    app.session_state["last_activity"] = time.time() - config.SESSION_TIMEOUT_MINUTES * 60 - 1
+    app.run()
+    assert titles(app) == ["🩺 Sign in to MedAssist"]
+    assert any("without activity" in i.value for i in app.info)
+    assert "symptom_text" not in app.session_state
+    assert database().audit_log()[0]["detail"] == "inactivity"
+
+
+def test_a_deactivated_account_is_signed_out_at_its_next_action():
+    app = new_app()
+    sign_in(app, "nurse")
+    app.run()
+    db = database()
+    users.update_user(db, "test-nurse", active=False)
+    app.run()
+    assert titles(app) == ["🩺 Sign in to MedAssist"]
+
+
+def test_sign_out_button():
+    app = new_app()
+    sign_in(app, "doctor")
+    app.run()
+    app.sidebar.button(key="sign_out").click().run()
+    assert titles(app) == ["🩺 Sign in to MedAssist"]
+    assert database().audit_log()[0]["action"] == "logout"
+
+
+def test_admins_get_account_pages_not_clinical_ones():
+    app = new_app()
+    sign_in(app, "admin")
+    app.run()
+    assert not app.exception
+    assert titles(app) == ["📚 Literature"]  # the first page an administrator may use
+    app.switch_page("medassist/ui/pages/settings.py").run()
+    assert not app.exception
+    assert any(s.value == "Accounts" for s in app.subheader)
+
+
+def test_clinicians_cannot_manage_accounts():
+    app = new_app()
+    sign_in(app, "doctor")
+    app.run()
+    app.switch_page("medassist/ui/pages/settings.py").run()
+    assert not app.exception
+    assert not any(s.value == "Accounts" for s in app.subheader)
+
+
+def test_admin_creates_an_account_and_sees_its_temporary_password_once():
+    app = new_app()
+    sign_in(app, "admin")
+    app.run()
+    app.switch_page("medassist/ui/pages/settings.py").run()
+    f = fields(app)
+    f["Username"].set_value("drlee")
+    f["Name"].set_value("Dr Lee")
+    press(app, "Create account")
+    shown = [s.value for s in app.success if "Temporary password for **drlee**" in s.value]
+    assert shown
+    temporary = shown[0].split("`")[1]
+    assert users.authenticate(database(), "drlee", temporary)["must_change_password"]
+    app.run()
+    assert not [s for s in app.success if "Temporary password" in s.value]  # not shown again

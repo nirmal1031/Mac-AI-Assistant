@@ -1,6 +1,7 @@
 """UI tests for the Patients page, against a real encrypted database in a temp folder."""
 
 import json
+from datetime import date
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -8,6 +9,7 @@ from streamlit.testing.v1 import AppTest
 from medassist import config
 from medassist.patients import keystore
 from medassist.patients.db import PatientDB
+from tests.fakes import sign_in
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 PAGE = "medassist/ui/pages/patients.py"
@@ -30,6 +32,7 @@ def seed():
 
 def open_page():
     app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app)
     app.run()
     app.switch_page(PAGE).run()
     assert not app.exception
@@ -78,7 +81,7 @@ def test_opening_a_record_is_audited_once_per_session():
     app.run()
     app.run()
     views = [e for e in database().audit_log(jane) if e["action"] == "view"]
-    assert len(views) == 1 and views[0]["user"] == config.DEFAULT_USER
+    assert len(views) == 1 and views[0]["user"] == "test-doctor"  # the signed-in user, by name
 
 
 def test_add_a_symptom_and_a_measurement():
@@ -104,11 +107,11 @@ def test_add_a_patient_opens_their_record():
     inputs = {t.label: t for t in app.text_input}
     inputs["First name"].set_value("Ada")
     inputs["Last name"].set_value("Test")
-    next(d for d in app.date_input if d.label == "Date of birth").set_value("1990-02-03")
+    next(d for d in app.date_input if d.label == "Date of birth").set_value(date(1990, 2, 3))
     next(b for b in app.button if b.label == "Add patient").click().run()
     assert not app.exception
     added = database().list_patients()
-    assert [(p["first_name"], p["is_synthetic"]) for p in added] == [("Ada", 1)]
+    assert [(p["first_name"], p["birth_date"], p["is_synthetic"]) for p in added] == [("Ada", "1990-02-03", 1)]
     assert app.selectbox(key="patient_choice").value == added[0]["id"]
 
 
@@ -150,9 +153,46 @@ def test_a_locked_keychain_is_explained_not_a_crash(monkeypatch):
     import keyring
     from keyring.errors import KeyringLocked
 
+    app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app)  # the account exists; then the Keychain locks before the app opens the database
+
     def locked(service, account):
         raise KeyringLocked("locked")
 
     monkeypatch.setattr(keyring, "get_password", locked)
-    app = open_page()
+    app.run()
+    assert not app.exception
     assert any("Unlock it" in e.value for e in app.error)
+
+
+def test_a_physiotherapist_adds_and_amends_a_note():
+    jane = seed()
+    app = AppTest.from_file(APP, default_timeout=30)
+    sign_in(app, "allied", username="physio-sam")
+    app.run()
+    app.switch_page(PAGE).run()
+    choose(app, jane)
+    assert not [b for b in app.button if b.label == "Prepare export (JSON)"]  # doctors only
+    app.selectbox(key="note_kind").set_value("Treatment / exercise plan")
+    next(t for t in app.text_input if t.label == "Title").set_value("Home exercises")
+    next(t for t in app.text_area if t.label == "Note").set_value("Quad sets 3x10 daily")
+    # (AppTest can't set an initially empty date_input: it stores a tuple, so the follow-up
+    # date is added through the database below.)
+    next(b for b in app.button if b.label == "Save note").click().run()
+    assert not app.exception
+    note = database().notes(jane)[0]
+    assert (note["created_by"], note["author_role"], note["kind"]) == ("physio-sam", "allied",
+                                                                       "Treatment / exercise plan")
+
+    app.text_area(key=f"amend_body_{note['id']}").set_value("Quad sets 3x15 daily")
+    app.text_input(key=f"amend_reason_{note['id']}").set_value("progressed load")
+    next(b for b in app.button if b.label == "Amend note").click().run()
+    assert not app.exception
+    current = database().notes(jane)[0]
+    assert current["body"] == "Quad sets 3x15 daily" and current["history"][0]["body"] == "Quad sets 3x10 daily"
+
+    database().as_user("physio-sam", "allied").add_note(jane, "Follow-up", "Review", "Check progress",
+                                                        follow_up="2099-02-01")
+    app.run()
+    assert any(m.label == "Next follow-up" and m.value == "2099-02-01" for m in app.metric)
+    assert "Upcoming follow-ups" in texts(app)

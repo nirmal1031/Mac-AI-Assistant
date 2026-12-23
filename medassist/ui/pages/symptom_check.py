@@ -4,7 +4,8 @@ from medassist import config
 from medassist.core import assessment, red_flags
 from medassist.patients.db import PatientDBError
 from medassist.patients.keystore import KeystoreError
-from medassist.ui.common import get_library, get_patient_db, patient_db_exists, patient_label
+from medassist.auth.roles import can
+from medassist.ui.common import current_role, get_library, get_session_db, patient_label
 from medassist.voice import transcribe
 
 LIKELIHOOD_BADGE = {"high": "🔴 High", "moderate": "🟠 Moderate", "low": "🟢 Low"}
@@ -141,10 +142,10 @@ if result:
         st.caption("Add articles and patents on the Literature page to get answers backed by cited evidence.")
 
     # --- Save to a patient's record ----------------------------------------
-    # Only offered once a patient database exists; visiting this page never creates one.
-    if a and patient_db_exists():
+    # Only doctors and nurses save assessments; the database layer enforces the same rule.
+    if a and can(current_role(), "save_assessments"):
         try:
-            patients = (db := get_patient_db()).list_patients()
+            patients = (db := get_session_db()).list_patients()
         except (KeystoreError, PatientDBError) as e:
             st.warning(f"Can't open patient records to save this assessment: {e}")
             patients = []
