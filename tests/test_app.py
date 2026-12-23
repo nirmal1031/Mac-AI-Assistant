@@ -18,25 +18,39 @@ PLACEHOLDER_PAGES = {
 }
 
 
-@pytest.fixture
-def at():
+def open_app():
     app = AppTest.from_file(APP, default_timeout=30)
     app.run()
     assert not app.exception
     return app
 
 
-def test_assistant_is_the_default_page(at):
+@pytest.fixture
+def at():
+    """The Assistant chat page."""
+    app = open_app()
+    app.switch_page("medassist/ui/pages/assistant.py").run()
+    assert not app.exception
+    return app
+
+
+def test_symptom_check_is_the_default_page():
+    app = open_app()
+    assert app.title[0].value == "🩺 Symptom Check"
+
+
+def test_assistant_page_defaults(at):
     assert at.title[0].value == "🩺 Medical AI Assistant"
     assert at.sidebar.slider[0].value == 0.7
     assert at.sidebar.select_slider[0].value == 8192
 
 
 @pytest.mark.parametrize("page,phase", PLACEHOLDER_PAGES.items())
-def test_placeholder_pages_load(at, page, phase):
-    at.switch_page(f"medassist/ui/pages/{page}.py").run()
-    assert not at.exception
-    assert phase in at.info[0].value
+def test_placeholder_pages_load(page, phase):
+    app = open_app()
+    app.switch_page(f"medassist/ui/pages/{page}.py").run()
+    assert not app.exception
+    assert phase in app.info[0].value
 
 
 def test_chat_sends_history_and_slider_settings_to_ollama(at):

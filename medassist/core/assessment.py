@@ -1,0 +1,92 @@
+"""Structured symptom assessment by the local model: decision support, never a diagnosis."""
+
+from typing import Literal
+
+import ollama
+from pydantic import BaseModel, ValidationError
+
+from medassist import config
+
+SYSTEM_PROMPT = """\
+You are a clinical decision-support assistant used by doctors, nurses and allied health \
+workers. You do not diagnose. From the findings given, suggest possible conditions for the \
+clinician to consider, ranked from most to least likely, and explain the reasoning.
+
+Rules:
+- Use only the findings provided. Never invent symptoms, history, vital signs or test results.
+- If the information is too thin to rank conditions, return few or no conditions and ask \
+follow-up questions instead.
+- Always include serious "can't-miss" conditions that fit the findings (for example pulmonary \
+embolism, sepsis, acute coronary syndrome), even when they are less likely, and rank them honestly.
+- Always list any finding that needs urgent or emergency care in red_flags.
+- If images are provided, describe only what is visible in them under visual_findings; \
+say if image quality limits what can be seen.
+- Write for a clinician: concise, specific, using standard clinical terms.
+"""
+
+
+class PossibleCondition(BaseModel):
+    name: str
+    likelihood: Literal["high", "moderate", "low"]
+    supporting_findings: list[str]
+    findings_against: list[str]
+
+
+# Every field is required: with optional fields the model tends to leave lists out entirely.
+class Assessment(BaseModel):
+    summary: str
+    possible_conditions: list[PossibleCondition]
+    red_flags: list[str]
+    visual_findings: list[str]
+    follow_up_questions: list[str]
+    suggested_next_steps: list[str]
+
+
+class AssessmentError(Exception):
+    """The model's reply could not be turned into an Assessment."""
+
+
+def build_findings(description, *, age=None, sex=None, duration=None):
+    parts = []
+    if age is not None:
+        parts.append(f"Age: {age}")
+    if sex:
+        parts.append(f"Sex: {sex}")
+    if duration:
+        parts.append(f"Duration: {duration}")
+    parts.append(f"Presentation: {description.strip()}")
+    return "\n".join(parts)
+
+
+def assess(description, *, age=None, sex=None, duration=None, images=(), deep_reasoning=False,
+           temperature=0.2, num_ctx=config.DEFAULT_CONTEXT_WINDOW):
+    """Ask the model for a structured assessment.
+
+    ``images`` is a sequence of raw image bytes; when given, the vision model is used.
+    ``deep_reasoning`` turns on the model's thinking mode: better differentials, but on an
+    M4 with 16 GB it takes a few minutes rather than about one.
+    Raises AssessmentError if the reply is not valid structured output.
+    """
+    user_message = {"role": "user", "content": build_findings(description, age=age, sex=sex, duration=duration)}
+    if images:
+        user_message["images"] = list(images)
+
+    response = ollama.chat(
+        model=config.VISION_MODEL if images else config.MODEL,
+        messages=[{"role": "system", "content": SYSTEM_PROMPT}, user_message],
+        format=Assessment.model_json_schema(),
+        options={"temperature": temperature, "num_ctx": num_ctx},
+        think=deep_reasoning,
+    )
+    try:
+        return Assessment.model_validate_json(response["message"]["content"])
+    except ValidationError as e:
+        raise AssessmentError(f"The model returned an unexpected format: {e.error_count()} problem(s)") from e
+
+
+def supports_vision(model=config.VISION_MODEL):
+    """True if the local model can read images."""
+    try:
+        return "vision" in (ollama.show(model).capabilities or [])
+    except Exception:
+        return False
