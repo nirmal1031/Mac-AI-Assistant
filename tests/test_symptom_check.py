@@ -7,6 +7,8 @@ from unittest.mock import patch
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from medassist import config
+
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
 ASSESSMENT = {
@@ -126,3 +128,28 @@ def test_library_evidence_is_given_to_the_model_and_listed():
 def test_empty_library_suggests_adding_literature(page):
     analyze(page, "productive cough")
     assert "Literature page" in page.caption[-1].value
+
+
+def test_assessment_can_be_saved_to_a_patients_record(page):
+    from medassist.patients import keystore
+    from medassist.patients.db import PatientDB
+
+    db = PatientDB(config.PATIENTS_PATH, keystore.get_or_create_key())
+    jane = db.add_patient("Jane", "Synthetic", "1980-05-17", "Female", is_synthetic=True)
+    page.number_input[0].set_value(45)
+    analyze(page, "Crushing chest pain and sweating")
+    page.selectbox(key="save_patient").set_value(jane).run()
+    page.button(key="save_assessment").click().run()
+    assert not page.exception
+
+    saved = db.records("assessments", jane)
+    assert len(saved) == 1 and "Crushing chest pain" in saved[0]["presentation"] and "age: 45" in saved[0]["presentation"]
+    stored = json.loads(saved[0]["result_json"])
+    assert any(flag.startswith("Chest pain") for flag in stored["rule_flags"])
+    assert stored["assessment"]["summary"] == ASSESSMENT["summary"]
+    assert any("Saved to Jane Synthetic" in s.value for s in page.success)
+
+
+def test_symptom_check_never_creates_a_patient_database(page):
+    analyze(page, "Mild sore throat")
+    assert not config.PATIENTS_PATH.exists()
