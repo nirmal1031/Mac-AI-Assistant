@@ -42,6 +42,8 @@ if user_input := st.chat_input("Ask a question..."):
         with st.spinner("Thinking..."):
             try:
                 reply = llm.chat(st.session_state["messages"], temperature=temperature, num_ctx=num_ctx)
+            except llm.ModelError as e:
+                st.error(str(e))
             except Exception as e:
                 st.error(f"Error communicating with Ollama: {e}")
             else:

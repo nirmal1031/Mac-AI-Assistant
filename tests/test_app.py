@@ -49,7 +49,8 @@ def test_chat_sends_history_and_slider_settings_to_ollama(at):
     assert not at.exception
     kwargs = chat.call_args.kwargs
     assert kwargs["model"] == "qwen3.5:9b"
-    assert kwargs["options"] == {"temperature": 0.3, "num_ctx": 4096}
+    assert kwargs["options"] == {"temperature": 0.3, "num_ctx": 4096, "num_predict": 8192}
+    assert "think" not in kwargs  # the chat leaves thinking to the model, as before
     assert kwargs["messages"][0]["role"] == "system" and "do not diagnose" in kwargs["messages"][0]["content"]
     assert kwargs["messages"][1:] == [{"role": "user", "content": "What causes a fever?"}]
     assert at.session_state["messages"][-1] == {"role": "assistant", "content": "Hello from the model"}

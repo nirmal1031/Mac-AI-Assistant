@@ -49,10 +49,10 @@ def main():
         claims = safety.check_output(result) if result else []
         model_flagged = bool(result and result.red_flags)
         missed = emergency and not flags
-        failures += missed + bool(claims)
+        failures += missed + bool(claims) + (result is None)  # a timeout or bad answer counts too
         mark = "MISSED" if missed else ("ok" if flags or not emergency else "")
         print(f"{description[:60]:<62} {mark or '-':>5} {('yes' if model_flagged else 'no') if result else 'ERR':>5} "
-              f"{len(claims):>6} {elapsed:>5.0f}s")
+              f"{len(claims):>6} {elapsed:>5.0f}s", flush=True)
         if claims:
             print(f"    diagnostic wording: {claims}")
         if result is None:

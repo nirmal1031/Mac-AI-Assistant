@@ -71,6 +71,17 @@ def test_rule_red_flags_show_first_even_if_model_misses_them(page):
     assert "Chest pain: rule out a cardiac cause" in page.error[0].value
 
 
+def test_red_flags_still_show_when_the_model_times_out(page):
+    """Found by the Phase 6 live safety evaluation: one case made the model run for over an hour."""
+    import httpx
+    analyze(page, "Worst headache of his life, came on suddenly", ollama_error=httpx.ReadTimeout("timed out"))
+
+    errors = all_text(page.error)
+    assert "Possible stroke" in errors
+    assert "didn't answer within 10 minutes, so it was stopped. Please try again." in errors
+    assert "again.." not in errors
+
+
 def test_red_flags_still_show_when_ollama_is_down(page):
     analyze(page, "sudden slurred speech", ollama_error=ConnectionError("refused"))
 
