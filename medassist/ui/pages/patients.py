@@ -253,6 +253,12 @@ with tabs[5]:
                 st.write(assessed["summary"])
             for c in assessed.get("possible_conditions", []):
                 st.markdown(f"- **{c['name']}** ({c['likelihood']})")
+            meds = result.get("medicines")
+            if meds:
+                st.markdown("**Medicines considered** (no doses; check a current formulary):")
+                for entry in meds["conditions"]:
+                    names = ", ".join(m["name"] for m in entry["medicines"]) or entry["note"] or "none"
+                    st.markdown(f"- If {entry['condition']}: {names}")
             st.caption(f"Model: {item['model']}. Decision support only, not a diagnosis.")
 
 with tabs[6]:

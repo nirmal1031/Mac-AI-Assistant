@@ -1,7 +1,7 @@
 import streamlit as st
 
 from medassist import config
-from medassist.core import assessment, red_flags, safety
+from medassist.core import assessment, medicines, red_flags, safety
 from medassist.patients.db import PatientDBError
 from medassist.patients.keystore import KeystoreError
 from medassist.auth.roles import can
@@ -9,6 +9,10 @@ from medassist.ui.common import DECISION_SUPPORT, current_role, footer_note, get
 from medassist.voice import transcribe
 
 LIKELIHOOD_BADGE = {"high": "🔴 High", "moderate": "🟠 Moderate", "low": "🟢 Low"}
+ROLE_LABEL = {"first-line": "First-line", "alternative": "Alternative", "symptom relief": "Symptom relief",
+              "add-on": "Add-on"}
+MEDICINES_NOTICE = ("No doses are shown. Before prescribing, check the dose, allergies, interactions, kidney and "
+                    "liver function, pregnancy and local guidelines in a current formulary.")
 
 st.title("🩺 Symptom Check")
 footer_note(DECISION_SUPPORT + " Use synthetic or de-identified data during development.")
@@ -61,7 +65,7 @@ if st.button("Analyze", type="primary", disabled=not st.session_state["symptom_t
     description = st.session_state["symptom_text"]
     result = {"flags": red_flags.screen(description), "assessment": None, "error": None, "notice": None,
               "sources": [], "presentation": description, "context": {"age": age, "sex": sex, "duration": duration},
-              "saved_to": None}
+              "saved_to": None, "medicines": None, "medicines_error": None}
 
     # Evidence comes from the local library only; the description is never searched online.
     try:
@@ -119,6 +123,64 @@ if result:
                     if c.sources:
                         st.markdown("**Literature:** " + ", ".join(f"[{n}]" for n in c.sources))
 
+        # --- Medicines to consider (on request, prescribers only) ------------
+        if a.possible_conditions and can(current_role(), "suggest_medicines"):
+            st.subheader("💊 Medicines to consider")
+            meds = result.get("medicines")
+            if meds is None:
+                st.caption("Medicines commonly used for each possible condition, for you to consider if you confirm "
+                           "it. Generic names, what each is for and what to check. No doses. About a minute.")
+                if st.button("Suggest medicines for these conditions", key="suggest_medicines"):
+                    with st.spinner("The local model is listing medicines..."):
+                        try:
+                            context = result["context"]
+                            findings = assessment.build_findings(
+                                result["presentation"], age=context["age"], sex=context["sex"] or None,
+                                duration=context["duration"] or None)
+                            result["medicines"] = medicines.suggest(findings, a.possible_conditions)
+                            result["medicines_error"] = None
+                        except medicines.MedicinesError as e:
+                            result["medicines_error"] = str(e)
+                        except Exception as e:
+                            result["medicines_error"] = f"Error communicating with Ollama: {e}"
+                    st.rerun()
+                if result.get("medicines_error"):
+                    st.error(result["medicines_error"])
+            else:
+                if result["flags"] or a.red_flags:
+                    st.error("🚨 Emergency signs were found above: arrange emergency care first. These lists don't "
+                             "replace emergency treatment.")
+                st.warning(MEDICINES_NOTICE, icon="💊")
+                if meds["doses_removed"]:
+                    st.caption("The model included dose details; they were removed.")
+                if claims := safety.check_output(meds):
+                    st.warning(safety.warning_for(claims), icon="⚠️")
+                if meds.get("allergies"):
+                    st.error("⛔ Allergies stated in the findings: " + ", ".join(meds["allergies"]) +
+                             ". Matching medicines are marked below.")
+                if meds["general_cautions"]:
+                    st.markdown("**Check for every option:** " + "; ".join(meds["general_cautions"]))
+                for item in meds["conditions"]:
+                    with st.expander(f"If {item['condition']} is confirmed ({LIKELIHOOD_BADGE[item['likelihood']]})",
+                                     expanded=item["likelihood"] == "high"):
+                        if item["note"]:
+                            st.info(item["note"])
+                        for med in item["medicines"]:
+                            line = f"**{med['name']}** · {ROLE_LABEL[med['role']]}"
+                            if med["purpose"]:
+                                line += f" — {med['purpose']}"
+                            if med.get("allergy"):
+                                st.error(f"⛔ {line}  \n{med['allergy']} Don't use without checking the allergy "
+                                         "history.")
+                            else:
+                                st.markdown(line)
+                            if med.get("cross_reaction"):
+                                st.caption(f"⚠️ {med['cross_reaction']}")
+                            if med["cautions"]:
+                                st.caption("Check: " + "; ".join(med["cautions"]))
+                        if not item["medicines"] and not item["note"]:
+                            st.caption("No medicines suggested.")
+
         for heading, items in (
             ("Visual findings", a.visual_findings),
             ("Questions to ask next", a.follow_up_questions),
@@ -160,6 +222,7 @@ if result:
                 db.save_assessment(chosen, presentation, {
                     "rule_flags": [f"{f.name}: {f.action}" for f in result["flags"]],
                     "assessment": a.model_dump(),
+                    "medicines": result.get("medicines"),
                     "sources": [{"doc_id": d.doc_id, "title": d.title, "url": d.url} for d in result["sources"]],
                 }, model=config.MODEL)
                 result["saved_to"] = f"{by_id[chosen]['first_name']} {by_id[chosen]['last_name']}"
