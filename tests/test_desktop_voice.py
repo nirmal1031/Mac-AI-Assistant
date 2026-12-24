@@ -54,22 +54,35 @@ def test_helper_processes_never_open_a_second_window():
     assert body.index("if app_already_running():") < body.index("os.environ[\"PATH\"]")
 
 
-def test_multiprocessing_helper_commands_run_and_exit_whatever_the_flags(monkeypatch):
+def test_only_the_exact_resource_tracker_command_runs_whatever_the_flags(monkeypatch):
+    import multiprocessing.resource_tracker
+    import re
     import sys
-    ran = []
-    namespace = {"sys": sys, "ran": ran}  # one namespace, as in the real module
-    exec(DESKTOP[DESKTOP.index("MULTIPROCESSING_HELPERS = ("):DESKTOP.index("def app_already_running")], namespace)
-    for argv in (["MedAssist", "-B", "-s", "-c", "from multiprocessing.resource_tracker import main; ran.append(1)"],
-                 ["MedAssist", "-c", "from multiprocessing.resource_tracker import main; ran.append(1)"]):
-        monkeypatch.setattr(sys, "argv", argv)
+    calls = []
+    monkeypatch.setattr(multiprocessing.resource_tracker, "main", calls.append)
+    namespace = {"sys": sys, "re": re}  # one namespace, as in the real module
+    exec(DESKTOP[DESKTOP.index("RESOURCE_TRACKER_COMMAND = "):DESKTOP.index("def enable_microphone_then_load")],
+         namespace)
+    helper = namespace["run_multiprocessing_helper"]
+    for flags in ([], ["-B", "-s"], ["-I", "-S"]):
+        monkeypatch.setattr(sys, "argv", ["MedAssist", *flags, "-c",
+                                          "from multiprocessing.resource_tracker import main;main(7)"])
         try:
-            namespace["run_multiprocessing_helper"]()
+            helper()
         except SystemExit:
             pass
         else:
             raise AssertionError("the helper should exit")
-    assert ran == [1, 1]
-    # Anything else carries on into the app, untouched.
-    for argv in (["MedAssist"], ["MedAssist", "-c", "print('hello')"], ["MedAssist", "-c"]):
+    assert calls == [7, 7, 7]  # called directly with the pipe number; nothing executed
+    # Anything else, including code tacked onto the command, carries on into the app untouched.
+    for argv in (["MedAssist"], ["MedAssist", "-c"], ["MedAssist", "-c", "print('hello')"],
+                 ["MedAssist", "-c", "from multiprocessing.resource_tracker import main;main(7); calls.append(0)"],
+                 ["MedAssist", "-c", "from multiprocessing.resource_tracker import main;main(os.getpid())"]):
         monkeypatch.setattr(sys, "argv", argv)
-        namespace["run_multiprocessing_helper"]()
+        helper()
+    assert calls == [7, 7, 7]
+
+
+def test_startup_problems_are_shown_instead_of_hanging_or_crashing():
+    assert "server_up = wait_for_server(" in DESKTOP and "html=STARTING_PAGE if server_up else SERVER_FAILED_PAGE" in DESKTOP
+    assert "except OSError as e:" in DESKTOP[DESKTOP.index('["ollama", "serve"]') - 200:]
