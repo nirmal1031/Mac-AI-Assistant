@@ -43,9 +43,10 @@ def _settings_path():
 
 def _read_settings():
     try:
-        return json.loads(_settings_path().read_text())
+        settings = json.loads(_settings_path().read_text())
     except (OSError, ValueError):
         return {}
+    return settings if isinstance(settings, dict) else {}  # e.g. a hand-edited list
 
 
 def chat_model():

@@ -79,8 +79,17 @@ def test_models_that_cant_be_used_are_refused(ollama_models, name, reason):
 def test_a_hand_edited_cloud_model_is_never_used(isolated_data_dir):
     (isolated_data_dir / "settings.json").write_text(json.dumps({"model": "gpt-oss:120b-cloud"}))
     assert models.chat_model() == config.MODEL
-    (isolated_data_dir / "settings.json").write_text("not json")
-    assert models.chat_model() == config.MODEL
+    for broken in ("not json", "[]", '"qwen3.5:72b"', "42", "null", '{"model": 7}'):
+        (isolated_data_dir / "settings.json").write_text(broken)
+        assert models.chat_model() == config.MODEL
+
+
+def test_a_broken_settings_file_is_replaced_when_a_model_is_chosen(ollama_models, isolated_data_dir):
+    (isolated_data_dir / "settings.json").write_text("[1, 2]")
+    models.set_chat_model(BIG)
+    assert models.chat_model() == BIG
+    models.set_chat_model(None)
+    assert json.loads((isolated_data_dir / "settings.json").read_text()) == {}
 
 
 def test_installed_lists_local_answering_models_largest_first(ollama_models):
