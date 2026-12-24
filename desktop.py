@@ -10,6 +10,39 @@ import streamlit.web.bootstrap as bootstrap
 from medassist import config
 
 
+APP_URL = "http://localhost:8501"
+
+
+def enable_microphone_then_load(window):
+    """Turn on navigator.mediaDevices in the window's WKWebView, then load the app.
+
+    WKWebView hides mediaDevices unless its (private) mediaDevicesEnabled preference is on, so
+    Streamlit's voice recorder failed at once with "An error has occurred" (found in user
+    testing of v2.0.1). The preference has to be set before the page loads, so the window
+    opens on a placeholder and loads the app afterwards. WebKit still asks the user before each
+    session's first recording, and macOS asks once for the app (NSMicrophoneUsageDescription,
+    added to Info.plist by build_app.py).
+    """
+    if sys.platform == "darwin":
+        from PyObjCTools import AppHelper
+        from webview.platforms.cocoa import BrowserView
+
+        done = threading.Event()
+
+        def enable():
+            try:
+                view = BrowserView.instances[window.uid].webview
+                view.configuration().preferences().setValue_forKey_(True, "mediaDevicesEnabled")
+            except Exception as e:  # keep the app usable without voice rather than not at all
+                print(f"Could not enable the microphone in the window: {e}")
+            finally:
+                done.set()
+
+        AppHelper.callAfter(enable)
+        done.wait(5)
+    window.load_url(APP_URL)
+
+
 def get_resource_path(relative_path):
     # Get absolute path to resource, work for dev and for PyInstaller bundle.
 
@@ -106,16 +139,17 @@ def main ():
     webview.settings["ALLOW_DOWNLOADS"] = True
 
     # create standalone macod desktop window
-    webview.create_window(
+    window = webview.create_window(
         title=config.APP_NAME,
-        url="http://localhost:8501",
+        html="<p style='font-family: -apple-system; margin: 2em'>Starting MedAssist…</p>",
         width=1200,
         height=800,
         resizable=True
     )
 
-    # start webview loop (blocks until window is closed)
-    webview.start()
+    # start webview loop (blocks until window is closed); the app page loads once the
+    # microphone is enabled
+    webview.start(enable_microphone_then_load, window)
 
     # Process Cleanup on App Exit
     print("Closing app and terminating backgroung processes....")

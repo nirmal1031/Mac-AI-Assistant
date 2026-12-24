@@ -141,7 +141,7 @@ def test_library_evidence_is_given_to_the_model_and_listed():
 
 def test_empty_library_suggests_adding_literature(page):
     analyze(page, "productive cough")
-    assert "Literature page" in page.caption[-1].value
+    assert any("Literature page" in c.value for c in page.caption)
 
 
 def test_assessment_can_be_saved_to_a_patients_record(page):

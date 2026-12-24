@@ -5,6 +5,7 @@ import streamlit as st
 from medassist import config
 from medassist.auth.roles import can
 from medassist.ui.auth import require_login
+from medassist.ui.common import render_footer
 
 st.set_page_config(page_title=config.APP_NAME, page_icon="🩺", layout="wide")
 
@@ -28,4 +29,6 @@ navigation = st.navigation([
     st.Page(f"{PAGES}/{file}", title=title, icon=icon, default=(n == 0))
     for n, (file, title, icon) in enumerate(allowed)
 ])
+st.session_state.pop("_footer_notes", None)  # notes are per page run
 navigation.run()
+render_footer()  # pages that stop early draw it themselves, through ui.common.stop()

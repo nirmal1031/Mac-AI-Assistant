@@ -2,10 +2,11 @@ import streamlit as st
 
 from medassist import config
 from medassist.core import llm
+from medassist.ui.common import DECISION_SUPPORT, footer_note
 
 st.title(f"🩺 {config.APP_NAME}")
 st.caption(f"Runs entirely on this Mac · {config.MODEL} via Ollama")
-st.warning("Decision support only, not a diagnosis. Confirm everything clinically.", icon="⚠️")
+footer_note(DECISION_SUPPORT)
 
 st.sidebar.header("⚙️ Model Settings")
 temperature = st.sidebar.slider(
