@@ -109,6 +109,20 @@ CREATE TABLE IF NOT EXISTS reports (
     title        TEXT NOT NULL,
     content      TEXT NOT NULL
 );
+-- Approved home exercise plans (medassist/rehab/plan.py), as JSON. Never overwritten: a revised
+-- plan is a new row pointing at the one it replaces. note_id is the plan's clinical note and
+-- follow_ups the ids of its review notes (JSON list), so a revision can cancel open reviews.
+CREATE TABLE IF NOT EXISTS exercise_plans (
+    id           INTEGER PRIMARY KEY,
+    patient_id   INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    created_at   TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    author_role  TEXT NOT NULL,
+    plan_json    TEXT NOT NULL,
+    note_id      INTEGER REFERENCES clinical_notes(id),
+    follow_ups   TEXT NOT NULL DEFAULT '[]',
+    replaces     INTEGER REFERENCES exercise_plans(id)
+);
 -- Append-only: no code path updates or deletes rows. patient_id is kept as plain text so
 -- the trail survives deleting the patient.
 CREATE TABLE IF NOT EXISTS audit_log (
@@ -161,7 +175,7 @@ CREATE INDEX IF NOT EXISTS audit_by_patient ON audit_log(patient_id, at);
 
 # Tables whose rows belong to one patient, in the order an export lists them.
 PATIENT_TABLES = ("encounters", "symptoms", "observations", "conditions", "clinical_notes", "attachments",
-                  "assessments", "reports")
+                  "assessments", "reports", "exercise_plans")
 
 NOTE_KINDS = ("Assessment", "Progress note", "Treatment / exercise plan", "Counselling session", "Follow-up")
 
@@ -432,7 +446,7 @@ class PatientDB:
             raise PatientDBError(f"Unknown table {table!r}")
         order = {"encounters": "started_at", "conditions": "onset", "attachments": "added_at",
                  "assessments": "created_at", "reports": "created_at",
-                 "clinical_notes": "created_at"}.get(table, "recorded_at")
+                 "clinical_notes": "created_at", "exercise_plans": "created_at"}.get(table, "recorded_at")
         columns = "id, patient_id, filename, mime_type, added_at" if table == "attachments" else "*"
         return self._rows(f"SELECT {columns} FROM {table} WHERE patient_id = ? ORDER BY {order} DESC", (patient_id,))
 
@@ -494,6 +508,130 @@ class PatientDB:
             current.append({**row, "history": history})
         return current
 
+    def _insert_note(self, patient_id, kind, title, body, follow_up=None):
+        """Add a note inside the caller's transaction, with its audit entry."""
+        follow_up = self._check_note(kind, title, body, follow_up)
+        note_id = self._db.execute(
+            "INSERT INTO clinical_notes (patient_id, created_at, created_by, author_role, kind, title, body, follow_up) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (patient_id, _now(), self.user, self.role or "system", kind, title.strip(), body.strip(), follow_up),
+        ).lastrowid
+        self._audit("create", "clinical_note", note_id, patient_id, kind)
+        return note_id
+
+    def _open_follow_up(self, note_id):
+        """The latest version of a note if it still has a follow-up date, else None."""
+        while True:
+            newer = self._rows("SELECT * FROM clinical_notes WHERE amends = ?", (note_id,))
+            if not newer:
+                rows = self._rows("SELECT * FROM clinical_notes WHERE id = ?", (note_id,))
+                return rows[0] if rows and rows[0]["follow_up"] else None
+            note_id = newer[0]["id"]
+
+    # --- Follow-ups ----------------------------------------------------------
+    @needs("view_patients")
+    def follow_ups(self, until, created_by=None):
+        """Open follow-ups (latest note versions with a date) due on or before ``until``, soonest
+        first, with the patient's name; only ``created_by``'s if given."""
+        sql = ("SELECT n.*, p.first_name, p.last_name, p.birth_date, p.sex, p.is_synthetic FROM clinical_notes n "
+               "JOIN patients p ON p.id = n.patient_id WHERE n.follow_up IS NOT NULL AND n.follow_up <= ? "
+               "AND NOT EXISTS (SELECT 1 FROM clinical_notes later WHERE later.amends = n.id)")
+        args = [_iso_date(until)]
+        if created_by:
+            sql += " AND n.created_by = ?"
+            args.append(created_by)
+        return self._rows(sql + " ORDER BY n.follow_up, n.id", args)
+
+    @needs("edit_records")
+    def complete_follow_up(self, note_id, outcome=""):
+        """Mark a follow-up done: a new version of the note without a date, saying who did it."""
+        note = self._open_follow_up(note_id)
+        if not note or note["id"] != note_id:
+            raise PatientDBError("This follow-up has already been done, changed or cancelled")
+        done = f"Done on {date.today().isoformat()} by {self.user}." + (f" {outcome.strip()}" if outcome.strip() else "")
+        return self.amend_note(note_id, f"{note['body']}\n\n{done}", "Follow-up done", follow_up=None)
+
+    @needs("edit_records")
+    def reschedule_follow_up(self, note_id, new_date):
+        note = self._open_follow_up(note_id)
+        if not note or note["id"] != note_id:
+            raise PatientDBError("This follow-up has already been done, changed or cancelled")
+        return self.amend_note(note_id, note["body"], "Follow-up rescheduled", follow_up=new_date)
+
+    # --- Exercise plans ------------------------------------------------------
+    @needs("edit_records")
+    def save_exercise_plan(self, patient_id, plan, replaces=None):
+        """Save an approved plan, with a clinical note and one follow-up per review date, in one
+        transaction. A revision (``replaces``) cancels the old plan's open follow-ups."""
+        from medassist.rehab import plan as rehab_plan
+        if not self.get_patient(patient_id):
+            raise PatientDBError("No such patient")
+        issues = rehab_plan.problems(plan)
+        if issues:
+            raise PatientDBError(" ".join(issues))
+        dates = [_iso_date(d) for d in plan["review_dates"]]
+        old = None
+        if replaces is not None:
+            rows = self._rows("SELECT * FROM exercise_plans WHERE id = ? AND patient_id = ?", (replaces, patient_id))
+            if not rows:
+                raise PatientDBError("The plan being revised isn't on this patient's record")
+            if self._rows("SELECT 1 FROM exercise_plans WHERE replaces = ?", (replaces,)):
+                raise PatientDBError("That plan has already been revised; revise its latest version")
+            old = rows[0]
+        with self._lock, self._db:
+            if old:
+                for note_id in json.loads(old["follow_ups"]):
+                    note = self._open_follow_up(note_id)
+                    if note:
+                        self._db.execute(
+                            "INSERT INTO clinical_notes (patient_id, created_at, created_by, author_role, kind, title, "
+                            "body, follow_up, amends, amend_reason) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)",
+                            (patient_id, _now(), self.user, self.role or "system", note["kind"], note["title"],
+                             note["body"] + "\n\nCancelled: the exercise plan was revised.", note["id"],
+                             "Exercise plan revised"))
+                        self._audit("amend", "clinical_note", note["id"], patient_id,
+                                    f"amends note {note['id']}: Exercise plan revised")
+            title = "Exercise plan" + (" (revised)" if old else "")
+            note_id = self._insert_note(patient_id, "Treatment / exercise plan", title, rehab_plan.as_text(plan))
+            follow_ups = [
+                self._insert_note(patient_id, "Follow-up", f"Exercise plan review {n} of {len(dates)}",
+                                  f"Review progress with the exercise plan started on {plan['start_date']}: how often "
+                                  "the exercises were done, pain and function, and whether to progress them.", when)
+                for n, when in enumerate(dates, 1)]
+            plan_id = self._db.execute(
+                "INSERT INTO exercise_plans (patient_id, created_at, created_by, author_role, plan_json, note_id, "
+                "follow_ups, replaces) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (patient_id, _now(), self.user, self.role or "system", json.dumps(plan), note_id,
+                 json.dumps(follow_ups), replaces)).lastrowid
+            self._audit("create", "exercise_plan", plan_id, patient_id,
+                        f"{len(plan['exercises'])} exercises, {len(dates)} reviews"
+                        + (f", revises plan {replaces}" if old else ""))
+        return plan_id
+
+    @needs("view_patients")
+    def exercise_plans(self, patient_id):
+        """Current plans (not yet revised), newest first, each with its ``plan`` dict and the
+        ``history`` of versions it replaced."""
+        rows = self._rows("SELECT * FROM exercise_plans WHERE patient_id = ? ORDER BY id", (patient_id,))
+        by_id = {r["id"]: {**r, "plan": json.loads(r["plan_json"])} for r in rows}
+        replaced = {r["replaces"] for r in rows if r["replaces"]}
+        current = []
+        for row in reversed(list(by_id.values())):
+            if row["id"] in replaced:
+                continue
+            history, earlier = [], row["replaces"]
+            while earlier:
+                history.append(by_id[earlier])
+                earlier = by_id[earlier]["replaces"]
+            current.append({**row, "history": history})
+        return current
+
+    @needs("print_exercise_charts")
+    def record_chart_print(self, patient_id, plan_id):
+        """Log that an exercise chart left the app as a PDF."""
+        with self._lock, self._db:
+            self._audit("export", "exercise_plan", plan_id, patient_id, "exercise chart downloaded as PDF")
+
     @needs("view_patients")
     def get_attachment(self, attachment_id):
         rows = self._rows("SELECT * FROM attachments WHERE id = ?", (attachment_id,))
@@ -554,6 +692,8 @@ class PatientDB:
                     row["data"] = base64.b64encode(row["data"]).decode()
                 if table == "assessments":
                     row["result"] = json.loads(row.pop("result_json"))
+                if table == "exercise_plans":
+                    row["plan"] = json.loads(row.pop("plan_json"))
             export[table] = rows
         with self._lock, self._db:
             self._audit("export", "patient", patient_id, patient_id, "full record exported")

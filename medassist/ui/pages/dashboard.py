@@ -49,8 +49,11 @@ m[1].metric("Visits in the last year", int((encounters["started_at"].str[:10] >=
             if not encounters.empty else 0)
 m[2].metric("With an active condition", cohort.active_conditions(data)["patient_id"].nunique()
             if not data["conditions"].empty else 0)
-due = notes[notes["follow_up"].notna() & notes["follow_up"].between(today.isoformat(), soon)] \
-    if not notes.empty else notes
+# Only the latest version of each note counts: a follow-up marked done or rescheduled is an
+# amendment, and the version it replaced still carries the old date.
+current = notes[~notes["id"].isin(notes["amends"].dropna())] if not notes.empty else notes
+due = current[current["follow_up"].notna() & current["follow_up"].between(today.isoformat(), soon)] \
+    if not current.empty else current
 m[3].metric("Follow-ups due in 30 days", len(due))
 
 # --- Charts ----------------------------------------------------------------------
