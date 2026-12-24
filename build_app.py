@@ -1,4 +1,5 @@
 import importlib.util
+import plistlib
 import subprocess
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
@@ -67,6 +68,22 @@ pyinstaller_cmd = [
     "desktop.py"
 ]
 
+APP = "dist/MedAssist.app"
+# Shown when macOS asks for the microphone. Without it macOS refuses microphone access (or
+# closes the app), so voice input can't record.
+MICROPHONE_USAGE = ("MedAssist records the symptoms you dictate on the Symptom Check page and "
+                    "transcribes them on this Mac. The audio never leaves this Mac.")
+
 print("Building macOS App Bundle with PyInstaller...")
 subprocess.run(pyinstaller_cmd, check=True)
-print("\nBuild completed successfully! Bundle located in dist/MedAssist.app")
+
+with open(f"{APP}/Contents/Info.plist", "rb") as f:
+    info = plistlib.load(f)
+info["NSMicrophoneUsageDescription"] = MICROPHONE_USAGE
+with open(f"{APP}/Contents/Info.plist", "wb") as f:
+    plistlib.dump(info, f)
+# Changing Info.plist breaks PyInstaller's ad-hoc signature, and Apple Silicon won't run an app
+# whose signature doesn't match, so sign it again (ad hoc: still not an Apple Developer ID).
+subprocess.run(["codesign", "--force", "--sign", "-", APP], check=True)
+subprocess.run(["codesign", "--verify", "--strict", APP], check=True)
+print(f"\nBuild completed successfully! Bundle located in {APP}")
