@@ -41,3 +41,35 @@ def test_build_declares_the_microphone_and_re_signs():
     from pathlib import Path
     entitlements = plistlib.loads((Path(__file__).resolve().parents[1] / "assets" / "MedAssist.entitlements").read_bytes())
     assert entitlements["com.apple.security.device.audio-input"] is True
+
+
+def test_helper_processes_never_open_a_second_window():
+    """Voice transcription starts multiprocessing's resource tracker, which in the bundle is a
+    new copy of the app; without freeze_support() it opened a second MedAssist window."""
+    entry = DESKTOP[DESKTOP.index('if __name__== "__main__":'):]
+    assert entry.index("\n    run_multiprocessing_helper()\n") < entry.index("\n    multiprocessing.freeze_support()\n") \
+        < entry.index("\n    main()")
+    # And a copy started while the app is running leaves before doing anything else.
+    body = DESKTOP[DESKTOP.index("def main ():"):]
+    assert body.index("if app_already_running():") < body.index("os.environ[\"PATH\"]")
+
+
+def test_multiprocessing_helper_commands_run_and_exit_whatever_the_flags(monkeypatch):
+    import sys
+    ran = []
+    namespace = {"sys": sys, "ran": ran}  # one namespace, as in the real module
+    exec(DESKTOP[DESKTOP.index("MULTIPROCESSING_HELPERS = ("):DESKTOP.index("def app_already_running")], namespace)
+    for argv in (["MedAssist", "-B", "-s", "-c", "from multiprocessing.resource_tracker import main; ran.append(1)"],
+                 ["MedAssist", "-c", "from multiprocessing.resource_tracker import main; ran.append(1)"]):
+        monkeypatch.setattr(sys, "argv", argv)
+        try:
+            namespace["run_multiprocessing_helper"]()
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("the helper should exit")
+    assert ran == [1, 1]
+    # Anything else carries on into the app, untouched.
+    for argv in (["MedAssist"], ["MedAssist", "-c", "print('hello')"], ["MedAssist", "-c"]):
+        monkeypatch.setattr(sys, "argv", argv)
+        namespace["run_multiprocessing_helper"]()
