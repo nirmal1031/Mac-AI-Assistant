@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ValidationError
 
 from medassist import config
-from medassist.core import llm
+from medassist.core import llm, models
 from medassist.reports.builder import as_text
 
 SYSTEM_PROMPT = """\
@@ -48,7 +48,7 @@ def review(report, *, temperature=0.2, num_ctx=config.DEFAULT_CONTEXT_WINDOW):
     """Ask the local model to review ``report`` (from builder.build_report). Returns a dict."""
     try:
         response = llm.call_model(
-            model=config.MODEL,
+            model=models.chat_model(),
             messages=[{"role": "system", "content": SYSTEM_PROMPT},
                       {"role": "user", "content": as_text(report)}],
             format=RecordReview.model_json_schema(),
@@ -61,4 +61,4 @@ def review(report, *, temperature=0.2, num_ctx=config.DEFAULT_CONTEXT_WINDOW):
         result = RecordReview.model_validate_json(response["message"]["content"])
     except ValidationError as e:
         raise ReviewError(f"The model returned an unexpected format: {e.error_count()} problem(s)") from e
-    return {**result.model_dump(), "model": config.MODEL}
+    return {**result.model_dump(), "model": models.chat_model()}

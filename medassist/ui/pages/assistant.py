@@ -1,11 +1,11 @@
 import streamlit as st
 
 from medassist import config
-from medassist.core import llm
+from medassist.core import llm, models
 from medassist.ui.common import DECISION_SUPPORT, footer_note
 
 st.title(f"🩺 {config.APP_NAME}")
-st.caption(f"Runs entirely on this Mac · {config.MODEL} via Ollama")
+st.caption(f"Runs entirely on this Mac · {models.chat_model()} via Ollama")
 footer_note(DECISION_SUPPORT)
 
 st.sidebar.header("⚙️ Model Settings")

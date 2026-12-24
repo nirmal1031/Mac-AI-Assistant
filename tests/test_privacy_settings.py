@@ -41,7 +41,7 @@ def test_ollama_is_pinned_to_this_mac():
 
 
 def test_no_cloud_models():
-    for model in (config.MODEL, config.VISION_MODEL, config.EMBED_MODEL):
+    for model in (config.MODEL, config.EMBED_MODEL):
         assert not model.endswith(("-cloud", ":cloud")), model
 
 

@@ -1,7 +1,7 @@
 import streamlit as st
 
 from medassist import config
-from medassist.core import assessment, medicines, red_flags, safety
+from medassist.core import assessment, medicines, models, red_flags, safety
 from medassist.patients.db import PatientDBError
 from medassist.patients.keystore import KeystoreError
 from medassist.auth.roles import can
@@ -224,6 +224,6 @@ if result:
                     "assessment": a.model_dump(),
                     "medicines": result.get("medicines"),
                     "sources": [{"doc_id": d.doc_id, "title": d.title, "url": d.url} for d in result["sources"]],
-                }, model=config.MODEL)
+                }, model=models.chat_model())
                 result["saved_to"] = f"{by_id[chosen]['first_name']} {by_id[chosen]['last_name']}"
                 st.rerun()

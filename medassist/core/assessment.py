@@ -6,7 +6,7 @@ import ollama
 from pydantic import BaseModel, ValidationError
 
 from medassist import config
-from medassist.core import llm
+from medassist.core import llm, models
 
 SYSTEM_PROMPT = """\
 You are a clinical decision-support assistant used by doctors, nurses and allied health \
@@ -98,7 +98,7 @@ def assess(description, *, age=None, sex=None, duration=None, images=(), sources
 
     try:
         response = llm.call_model(
-            model=config.VISION_MODEL if images else config.MODEL,
+            model=models.chat_model(),  # the same model reads images (see supports_vision)
             messages=[{"role": "system", "content": SYSTEM_PROMPT}, user_message],
             format=Assessment.model_json_schema(),
             options={"temperature": temperature, "num_ctx": num_ctx},
@@ -118,9 +118,9 @@ def assess(description, *, age=None, sex=None, duration=None, images=(), sources
     return result
 
 
-def supports_vision(model=config.VISION_MODEL):
+def supports_vision(model=None):
     """True if the local model can read images."""
     try:
-        return "vision" in (ollama.show(model).capabilities or [])
+        return "vision" in (ollama.show(model or models.chat_model()).capabilities or [])
     except Exception:
         return False

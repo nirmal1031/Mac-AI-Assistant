@@ -24,6 +24,7 @@ PERMISSIONS = {
     "delete_patients": {"doctor"},
     "import_synthetic": {"doctor"},
     "manage_users": {"admin"},
+    "choose_model": {"admin"},           # which local model the whole Mac uses (Settings)
     # A second person approves account changes that could open patient records (new accounts,
     # password resets, role changes, reactivation), so no single administrator can sign in as a
     # clinician. Doctors can approve too, so a practice with one administrator still works.

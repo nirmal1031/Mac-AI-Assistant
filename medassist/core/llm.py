@@ -4,6 +4,7 @@ import httpx
 import ollama
 
 from medassist import MODEL_TIMEOUT_SECONDS, config
+from medassist.core import models
 
 
 class ModelError(Exception):
@@ -16,7 +17,10 @@ def call_model(*, think=None, options=None, **kwargs):
     ``think=None`` leaves thinking to the model's default, so it gets the larger cap.
     """
     limit = config.MAX_ANSWER_TOKENS if think is False else config.MAX_ANSWER_TOKENS_THINKING
-    if think is not None:
+    kwargs.setdefault("model", models.chat_model())
+    # ollama.chat takes think= (ollama-python 0.5+, pinned in requirements.txt). A model without a
+    # thinking mode refuses the option, so it is only sent to models that have one.
+    if think is not None and models.supports(kwargs["model"], "thinking"):
         kwargs["think"] = think
     try:
         response = ollama.chat(options={**(options or {}), "num_predict": limit}, **kwargs)
@@ -36,14 +40,14 @@ SYSTEM_PROMPT = (
 )
 
 
-def chat(messages, *, temperature, num_ctx, model=config.MODEL):
+def chat(messages, *, temperature, num_ctx, model=None):
     """Send a conversation to Ollama and return the reply text.
 
     ``messages`` is a list of ``{"role", "content"}`` dicts; any extra keys are dropped. The
     decision-support system prompt is always sent first.
     """
     response = call_model(
-        model=model,
+        model=model or models.chat_model(),
         messages=[{"role": "system", "content": SYSTEM_PROMPT}]
         + [{"role": m["role"], "content": m["content"]} for m in messages],
         options={"temperature": temperature, "num_ctx": num_ctx},

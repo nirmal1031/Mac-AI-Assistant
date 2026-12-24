@@ -24,7 +24,7 @@ from datetime import date, timedelta
 from pydantic import BaseModel, ValidationError
 
 from medassist import config
-from medassist.core import llm, safety
+from medassist.core import llm, models, safety
 from medassist.rehab.library import BY_ID, EXERCISES
 
 EQUIPMENT = ("chair", "wall", "step", "towel", "cushion", "resistance band", "light weights")
@@ -260,7 +260,7 @@ def draft_plan(findings, goals, equipment, weeks, context, *, think=False, tempe
                f"Plan length: {weeks} weeks\n\nCatalogue (id | name | region | equipment):\n{catalogue()}")
     try:
         response = llm.call_model(
-            model=config.MODEL,
+            model=models.chat_model(),
             messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": message}],
             format=DraftPlan.model_json_schema(),
             options={"temperature": temperature, "num_ctx": num_ctx},
@@ -278,7 +278,7 @@ def draft_plan(findings, goals, equipment, weeks, context, *, think=False, tempe
     return {"goals": _clean_list(draft.goals), "exercises": exercises,
             "stop_signs": _clean_list(draft.stop_signs) or list(DEFAULT_STOP_SIGNS), "weeks": weeks,
             "start_date": start, "review_dates": review_dates(start, review),
-            "clinician_notes": _clean_list(draft.clinician_notes), "model": config.MODEL}
+            "clinician_notes": _clean_list(draft.clinician_notes), "model": models.chat_model()}
 
 
 def empty_plan(weeks=6, start=None):

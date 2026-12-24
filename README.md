@@ -1,3 +1,5 @@
+<img src="medassist/ui/assets/icon.png" alt="MedAssist icon" width="128" align="right">
+
 # MedAssist
 
 A local-only medical decision-support assistant for doctors, nurses and allied health workers: symptom checks by text, voice or photo, an offline journal and patent library, encrypted patient records with health reports, dashboards, and home exercise plans with follow-ups. It runs as a native macOS desktop app on Apple Silicon (M1/M2/M3/M4), with local LLM inference (**Ollama**) and **Streamlit** in a native **pywebview** window. Nothing about patients leaves the Mac, and its output is decision support, never a diagnosis.
@@ -9,6 +11,7 @@ A local-only medical decision-support assistant for doctors, nurses and allied h
 * **100% Private & Local Inference:** Powered by Ollama running open-weights models (`qwen3.5:9b`) locally on your machine.
 * **Symptom Check:** Describe a presentation by text, voice or photo and get decision support: emergency warnings, ranked possible conditions with findings for and against, next questions and next steps. Never a diagnosis.
 * **Medicines to Consider:** After a Symptom Check, doctors and nurses can ask for the medicines commonly used for each possible condition (generic names, first-line or alternative, what each is for and what to check), for them to consider if they confirm the condition. No doses are ever shown: any the model writes are removed, and the page points to a current formulary for dosing. A rule-based check, independent of the model, marks medicines the findings say the patient is allergic to (with their drug family, e.g. all penicillins) and warns of known cross-reactions.
+* **Choose a Larger Model:** On a more powerful Mac, an administrator can switch MedAssist to a larger local model in Settings → AI model, or download one there by name. It lists the models installed in Ollama with their size, warns when one is too big for the Mac's memory, and says what a model can't do (read images, deeper reasoning). Ollama cloud models are refused, so patient text never leaves the Mac. The change applies to every user straight away and is recorded in the audit log.
 * **Offline Literature Library:** Download journal articles and patents by topic from Europe PMC (PubMed, PubMed Central, European patents), then search them offline. Symptom Check cites the papers that support each condition.
 * **Encrypted Patient Records:** Patients, visits, symptoms, vitals and labs (with charts), files, and saved Symptom Check results, in a SQLCipher-encrypted database whose key stays in the macOS Keychain. Every view and change is audit-logged. Development uses synthetic patients from [Synthea](https://synthetichealth.github.io/synthea/) only.
 * **Accounts and Roles:** Sign-in for doctors, nurses, allied health workers and administrators, with Argon2-hashed passwords, lockout after repeated failures and sign-out after 15 minutes idle. Each role sees only what it may use, enforced by the database layer; administrators manage accounts but can't see patient records. Creating an account, resetting a password, changing a role or reactivating an account needs a second person's approval (another administrator or a doctor), and only the approver receives the temporary password, so no single administrator can sign in as a clinician. If nobody else can approve (for example one administrator and one doctor, and the doctor has lost their password), the owner can run `python scripts/recover_account.py USERNAME` on the Mac that holds the database; it's recorded in the audit log.
@@ -92,3 +95,20 @@ pip install pyinstaller
 python build_app.py
 ```
 The app bundle is written to `dist/MedAssist.app`. Ollama must still be installed on any Mac that runs it, with the model pulled.
+
+`python build_app.py --dmg` also makes `dist/MedAssist-Installer.dmg`.
+
+### Signing with your Apple Developer ID
+Without any settings the app gets an ad-hoc signature: it runs on the Mac that built it, and other Macs warn that the developer can't be verified. Every build is already signed with Apple's hardened runtime and the entitlements in `assets/MedAssist.entitlements` (microphone, and what Python needs), so it behaves the same once properly signed. To sign and notarize it for other Macs:
+
+1. Join the [Apple Developer Program](https://developer.apple.com/programs/), and in Xcode → Settings → Accounts → Manage Certificates create a **Developer ID Application** certificate. `security find-identity -v -p codesigning` should then list it.
+2. Store notarization credentials once (use an [app-specific password](https://support.apple.com/102654)):
+   ```bash
+   xcrun notarytool store-credentials medassist --apple-id you@example.com --team-id TEAMID
+   ```
+3. Build:
+   ```bash
+   MEDASSIST_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+   MEDASSIST_NOTARY_PROFILE=medassist python build_app.py --dmg
+   ```
+   The app and the DMG are signed, sent to Apple's notary service (a few minutes), and stapled, so they open on any Mac without a warning, even offline.

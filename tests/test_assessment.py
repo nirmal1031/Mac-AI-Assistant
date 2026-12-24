@@ -43,9 +43,9 @@ def test_deep_reasoning_turns_on_thinking():
     assert chat.call_args.kwargs["think"] is True
 
 
-def test_images_are_attached_and_use_vision_model():
+def test_images_are_attached_and_go_to_the_chosen_model():
     with patch("ollama.chat", return_value=reply(json.dumps(VALID))) as chat, \
-         patch.object(assessment.config, "VISION_MODEL", "vision-model"):
+         patch("medassist.core.models.chat_model", return_value="vision-model"):
         assessment.assess("rash", images=[b"img-bytes"])
 
     kwargs = chat.call_args.kwargs
