@@ -77,6 +77,9 @@ def set_chat_model(name):
 
 
 # --- What Ollama says about a model ------------------------------------------------------
+# Ollama's /api/show returns "capabilities" (e.g. ["completion", "vision", "thinking"], Ollama
+# 0.6.4+) and, for cloud models, "remote_host"/"remote_model". The raw JSON is read here, rather
+# than ollama.show(), because the library's ShowResponse (0.6.x) drops the remote fields.
 @functools.lru_cache(maxsize=32)
 def _show(name):
     response = httpx.post(f"{OLLAMA_URL}/api/show", json={"model": name}, timeout=10)
@@ -105,14 +108,15 @@ def info(name):
 
 
 def supports(name, capability):
-    """True if ``name`` has ``capability`` ("vision", "thinking"...). True when unknown, so an
-    unreachable Ollama gives its own clearer error on the actual call."""
+    """True if ``name`` has ``capability`` ("vision", "thinking"...). False when it can't be
+    checked: leaving an option out is the cautious choice, and if Ollama is down the model call
+    itself then reports that clearly."""
     if name == config.MODEL:
-        return True  # the default, qwen3.5:9b, has text, vision and thinking
+        return True  # the default, qwen3.5:9b, has text, vision and thinking (checked live)
     try:
         return capability in info(name)["capabilities"]
     except ModelChoiceError:
-        return True
+        return False
 
 
 def check(name):
@@ -198,8 +202,11 @@ def pull(name):
         raise ModelChoiceError(f"{name} is an Ollama cloud model: it runs on ollama.com, not this Mac.")
     try:
         for update in ollama.pull(name, stream=True):
-            total, completed = update.get("total"), update.get("completed")
-            yield update.get("status") or "", (completed / total if total and completed else None)
+            # ollama-python yields ProgressResponse objects; model_dump() gives a plain dict.
+            data = update.model_dump() if hasattr(update, "model_dump") else dict(update)
+            total, completed = data.get("total"), data.get("completed")
+            known = isinstance(total, (int, float)) and isinstance(completed, (int, float)) and total > 0
+            yield data.get("status") or "", (min(completed / total, 1.0) if known else None)
     except ollama.ResponseError as e:
         raise ModelChoiceError(f"Couldn't download {name}: {e.error}") from e
     except httpx.HTTPError as e:

@@ -105,12 +105,14 @@ def test_memory_fit_warnings():
 def test_downloading_refuses_cloud_models_and_reports_progress():
     with pytest.raises(models.ModelChoiceError, match="cloud"):
         list(models.pull("gpt-oss:120b-cloud"))
-    updates = [{"status": "pulling manifest"}, {"status": "downloading", "total": 100, "completed": 50},
-               {"status": "success"}]
+    from ollama._types import ProgressResponse  # what ollama.pull really yields
+    updates = [ProgressResponse(status="pulling manifest"), ProgressResponse(status="downloading", total=100,
+                                                                             completed=50),
+               {"status": "verifying", "total": 0, "completed": 5}, ProgressResponse(status="success")]
     with patch("ollama.pull", return_value=iter(updates)) as pull:
         progress = list(models.pull(" bigmodel:70b "))
     pull.assert_called_once_with(BIG, stream=True)
-    assert progress == [("pulling manifest", None), ("downloading", 0.5), ("success", None)]
+    assert progress == [("pulling manifest", None), ("downloading", 0.5), ("verifying", None), ("success", None)]
 
 
 # --- Every model call uses the chosen model -----------------------------------------------------
@@ -132,6 +134,23 @@ def test_thinking_is_not_sent_to_a_model_without_it(ollama_models):
     with patch("ollama.chat", return_value={"message": {"content": "ok"}}) as chat:
         llm.call_model(messages=[], think=True)
     assert chat.call_args.kwargs["model"] == BIG and "think" not in chat.call_args.kwargs
+
+
+def test_a_model_whose_abilities_cant_be_checked_gets_no_extra_options():
+    with patch("medassist.core.models._show", side_effect=__import__("httpx").ConnectError("down")):
+        assert models.supports("other:7b", "thinking") is False
+        assert models.supports(config.MODEL, "thinking") is True  # the default is known
+
+
+def test_the_ollama_library_has_what_medassist_relies_on():
+    """Pins library facts an automated reviewer doubted, so a change in ollama-python shows up."""
+    import inspect
+
+    import ollama
+    from ollama._types import ProgressResponse, ShowResponse
+    assert "think" in inspect.signature(ollama.chat).parameters
+    assert "capabilities" in ShowResponse.model_fields
+    assert ProgressResponse(status="s", total=2, completed=1).model_dump()["completed"] == 1
 
 
 def test_only_administrators_choose_the_model():

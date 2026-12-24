@@ -1,6 +1,26 @@
+"""Build dist/MedAssist.app with PyInstaller, then sign it.
+
+Signing: with no settings the app gets an ad-hoc signature (runs on this Mac; other Macs warn
+that the developer can't be verified). To sign it for distribution with your Apple Developer ID
+and have Apple notarize it, set:
+
+  MEDASSIST_SIGN_IDENTITY   e.g. "Developer ID Application: Your Name (TEAMID)"
+                            (see: security find-identity -v -p codesigning)
+  MEDASSIST_NOTARY_PROFILE  a notarytool keychain profile, created once with
+                            xcrun notarytool store-credentials PROFILE --apple-id ... --team-id ...
+
+Either way every binary is signed with the hardened runtime and assets/MedAssist.entitlements,
+so an ad-hoc build behaves like a notarized one. `python build_app.py --dmg` also makes
+dist/MedAssist-Installer.dmg (signed and notarized too when the settings are present).
+"""
+
 import importlib.util
+import os
 import plistlib
 import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 # Automatically collect all data, binaries, and hidden imports for streamlit
@@ -87,8 +107,76 @@ with open(f"{APP}/Contents/Info.plist", "rb") as f:
 info["NSMicrophoneUsageDescription"] = MICROPHONE_USAGE
 with open(f"{APP}/Contents/Info.plist", "wb") as f:
     plistlib.dump(info, f)
-# Changing Info.plist breaks PyInstaller's ad-hoc signature, and Apple Silicon won't run an app
-# whose signature doesn't match, so sign it again (ad hoc: still not an Apple Developer ID).
-subprocess.run(["codesign", "--force", "--sign", "-", APP], check=True)
-subprocess.run(["codesign", "--verify", "--strict", APP], check=True)
+
+# --- Signing ------------------------------------------------------------------------------
+# Changing Info.plist breaks PyInstaller's signature, and Apple Silicon won't run an app whose
+# signature doesn't match, so everything is signed again here, inside out: each library and
+# executable first, then the app with its entitlements.
+IDENTITY = os.environ.get("MEDASSIST_SIGN_IDENTITY", "").strip()
+NOTARY_PROFILE = os.environ.get("MEDASSIST_NOTARY_PROFILE", "").strip()
+ENTITLEMENTS = "assets/MedAssist.entitlements"
+MACHO_MAGIC = {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"}
+
+
+def codesign(path, entitlements=None):
+    command = ["codesign", "--force", "--options", "runtime", "--sign", IDENTITY or "-"]
+    if IDENTITY:
+        command.append("--timestamp")  # Apple's notary service requires a secure timestamp
+    if entitlements:
+        command += ["--entitlements", entitlements]
+    subprocess.run(command + [str(path)], check=True, capture_output=True)
+
+
+def is_macho(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read(4) in MACHO_MAGIC
+    except OSError:
+        return False
+
+
+def notarize(path):
+    """Send ``path`` (a zip or DMG) to Apple's notary service and wait for the verdict."""
+    print(f"Notarizing {path} with Apple (this takes a few minutes)...")
+    subprocess.run(["xcrun", "notarytool", "submit", str(path), "--keychain-profile", NOTARY_PROFILE, "--wait"],
+                   check=True)
+
+
+contents = Path(APP) / "Contents"
+nested = [p for p in contents.rglob("*") if p.is_file() and not p.is_symlink() and is_macho(p)
+          and p != contents / "MacOS" / "MedAssist"]
+# Deepest first, so a library is signed before anything that contains it.
+for path in sorted(nested, key=lambda p: len(p.parts), reverse=True):
+    codesign(path)
+codesign(APP, ENTITLEMENTS)
+subprocess.run(["codesign", "--verify", "--deep", "--strict", APP], check=True)
+print(f"Signed {len(nested) + 1} binaries " + (f"with {IDENTITY}" if IDENTITY else "ad hoc (no Developer ID set)"))
+
+if IDENTITY and NOTARY_PROFILE:
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "MedAssist.zip"
+        subprocess.run(["ditto", "-c", "-k", "--keepParent", APP, str(archive)], check=True)
+        notarize(archive)
+    subprocess.run(["xcrun", "stapler", "staple", APP], check=True)  # works offline from now on
+    subprocess.run(["spctl", "--assess", "--type", "execute", "--verbose", APP], check=True)
+elif IDENTITY:
+    print("MEDASSIST_NOTARY_PROFILE isn't set, so the app was signed but not notarized.")
+
+if "--dmg" in sys.argv:
+    dmg = Path("dist/MedAssist-Installer.dmg")
+    with tempfile.TemporaryDirectory() as tmp:
+        stage = Path(tmp) / "MedAssist"
+        stage.mkdir()
+        subprocess.run(["ditto", APP, str(stage / "MedAssist.app")], check=True)
+        (stage / "Applications").symlink_to("/Applications")
+        dmg.unlink(missing_ok=True)
+        subprocess.run(["hdiutil", "create", "-volname", "MedAssist", "-srcfolder", str(stage), "-ov",
+                        "-format", "UDZO", "-imagekey", "zlib-level=9", str(dmg)], check=True, capture_output=True)
+    if IDENTITY:
+        subprocess.run(["codesign", "--force", "--timestamp", "--sign", IDENTITY, str(dmg)], check=True)
+        if NOTARY_PROFILE:
+            notarize(dmg)
+            subprocess.run(["xcrun", "stapler", "staple", str(dmg)], check=True)
+    print(f"Installer: {dmg}")
+
 print(f"\nBuild completed successfully! Bundle located in {APP}")

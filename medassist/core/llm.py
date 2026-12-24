@@ -18,7 +18,8 @@ def call_model(*, think=None, options=None, **kwargs):
     """
     limit = config.MAX_ANSWER_TOKENS if think is False else config.MAX_ANSWER_TOKENS_THINKING
     kwargs.setdefault("model", models.chat_model())
-    # A model without a thinking mode refuses the option, so it is only sent to models that have one.
+    # ollama.chat takes think= (ollama-python 0.5+, pinned in requirements.txt). A model without a
+    # thinking mode refuses the option, so it is only sent to models that have one.
     if think is not None and models.supports(kwargs["model"], "thinking"):
         kwargs["think"] = think
     try:

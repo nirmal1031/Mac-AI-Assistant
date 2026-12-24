@@ -95,3 +95,20 @@ pip install pyinstaller
 python build_app.py
 ```
 The app bundle is written to `dist/MedAssist.app`. Ollama must still be installed on any Mac that runs it, with the model pulled.
+
+`python build_app.py --dmg` also makes `dist/MedAssist-Installer.dmg`.
+
+### Signing with your Apple Developer ID
+Without any settings the app gets an ad-hoc signature: it runs on the Mac that built it, and other Macs warn that the developer can't be verified. Every build is already signed with Apple's hardened runtime and the entitlements in `assets/MedAssist.entitlements` (microphone, and what Python needs), so it behaves the same once properly signed. To sign and notarize it for other Macs:
+
+1. Join the [Apple Developer Program](https://developer.apple.com/programs/), and in Xcode → Settings → Accounts → Manage Certificates create a **Developer ID Application** certificate. `security find-identity -v -p codesigning` should then list it.
+2. Store notarization credentials once (use an [app-specific password](https://support.apple.com/102654)):
+   ```bash
+   xcrun notarytool store-credentials medassist --apple-id you@example.com --team-id TEAMID
+   ```
+3. Build:
+   ```bash
+   MEDASSIST_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+   MEDASSIST_NOTARY_PROFILE=medassist python build_app.py --dmg
+   ```
+   The app and the DMG are signed, sent to Apple's notary service (a few minutes), and stapled, so they open on any Mac without a warning, even offline.

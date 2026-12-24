@@ -32,5 +32,12 @@ def test_app_url_stays_on_this_mac():
 def test_build_declares_the_microphone_and_re_signs():
     assert 'info["NSMicrophoneUsageDescription"] = MICROPHONE_USAGE' in BUILD
     assert "never leaves this Mac" in BUILD
-    assert BUILD.index("NSMicrophoneUsageDescription") < BUILD.index('"codesign", "--force", "--sign", "-"')
-    assert '"codesign", "--verify", "--strict"' in BUILD
+    # Signing comes after the Info.plist change (which breaks the old signature), with the
+    # hardened runtime, and the entitlements must allow the microphone or the runtime blocks it.
+    assert BUILD.index("info[\"NSMicrophoneUsageDescription\"]") < BUILD.index("codesign(APP, ENTITLEMENTS)")
+    assert '"--options", "runtime"' in BUILD and '"--sign", IDENTITY or "-"' in BUILD
+    assert '"codesign", "--verify", "--deep", "--strict"' in BUILD
+    import plistlib
+    from pathlib import Path
+    entitlements = plistlib.loads((Path(__file__).resolve().parents[1] / "assets" / "MedAssist.entitlements").read_bytes())
+    assert entitlements["com.apple.security.device.audio-input"] is True
