@@ -1,7 +1,9 @@
 import pandas as pd
 import streamlit as st
 
+from medassist import config
 from medassist.auth import users
+from medassist.core import models
 from medassist.auth.roles import ROLES, can
 from medassist.ui.auth import password_change_form
 from medassist.ui.common import get_session_db
@@ -14,6 +16,79 @@ is_approver = can(me["role"], "approve_account_changes")
 
 with st.expander("Change my password"):
     password_change_form(db, me, "own_password_change")
+
+
+def model_section():
+    """Which local model MedAssist uses; administrators can switch to a larger one."""
+    current = models.chat_model()
+    st.subheader("AI model")
+    st.markdown(f"Assessments, plans, reviews and the Assistant use **{current}**"
+                + (" (the default)." if current == config.MODEL else ", chosen for this Mac."))
+    memory = models.mac_memory_gb()
+    if memory:
+        tier = [text for gb, text in models.MEMORY_GUIDE if gb <= memory] or [models.MEMORY_GUIDE[0][1]]
+        st.caption(f"This Mac has {memory} GB of memory, which suits models {tier[-1]}. Larger models give "
+                   "more careful answers but take longer. Every model runs on this Mac only.")
+    if not can(me["role"], "choose_model"):
+        st.caption("An administrator can change the model.")
+        return
+    notice = st.session_state.pop("model_notice", None)
+    if notice:
+        st.success(notice)
+    try:
+        installed = models.installed()
+    except Exception as e:
+        st.warning(f"Ollama isn't responding, so the installed models can't be listed ({e}).")
+        return
+    names = [m["name"] for m in installed]
+    for name in (config.MODEL, current):
+        if name not in names:
+            names.append(name)
+    by_name = {m["name"]: m for m in installed}
+
+    def label(name):
+        m = by_name.get(name)
+        parts = [name] + ([m["parameters"]] if m and m["parameters"] else []) + ([f"{m['size_gb']} GB"] if m else [])
+        return " · ".join(parts) + (" (default)" if name == config.MODEL else "") + \
+            (" (in use)" if name == current else "")
+
+    chosen = st.selectbox("Model", names, index=names.index(current), format_func=label, key="model_choice")
+    problems = models.check(chosen) if chosen != current else []
+    for problem in problems:
+        st.error(problem)
+    if chosen in by_name and (warning := models.fit_warning(by_name[chosen]["size_gb"], memory)):
+        st.warning(warning)
+    for note in models.notes(chosen) if not problems else []:
+        st.caption(note)
+    st.caption("Changing the model affects every user on this Mac. Check a few cases you know well before "
+               "relying on a new model; the emergency checks and allergy rules don't depend on it.")
+    if st.button("Use this model", key="use_model", type="primary", disabled=chosen == current or bool(problems)):
+        try:
+            models.set_chat_model(None if chosen == config.MODEL else chosen)
+        except models.ModelChoiceError as e:
+            st.error(str(e))
+        else:
+            db.record_model_change(current, chosen)
+            st.session_state["model_notice"] = f"MedAssist now uses {chosen}."
+            st.rerun()
+
+    with st.expander("Download another model"):
+        st.caption("Type a model name from ollama.com/library, e.g. a larger size of the default model. Only the "
+                   "name is sent to ollama.com; no patient data is. Large models take a while to download.")
+        wanted = st.text_input("Model name", key="model_to_pull", placeholder="name:size")
+        if st.button("Download", key="pull_model", disabled=not wanted.strip()):
+            bar = st.progress(0.0, text=f"Downloading {wanted.strip()}...")
+            try:
+                for status, done in models.pull(wanted):
+                    bar.progress(done if done is not None else 0.0, text=f"{wanted.strip()}: {status}")
+            except models.ModelChoiceError as e:
+                st.error(str(e))
+            else:
+                st.session_state["model_notice"] = f"Downloaded {wanted.strip()}. Choose it above to use it."
+                st.rerun()
+
+
+model_section()
 
 if not (is_admin or is_approver):
     st.stop()

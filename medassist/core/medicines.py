@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, ValidationError
 
 from medassist import config
-from medassist.core import llm
+from medassist.core import llm, models
 
 ROLES = ("first-line", "alternative", "symptom relief", "add-on")
 MAX_MEDICINES = 5
@@ -180,7 +180,7 @@ def suggest(findings, conditions, *, temperature=0.2, num_ctx=config.DEFAULT_CON
     message = f"{findings}\n\nPossible conditions from the Symptom Check:\n{listed}"
     try:
         response = llm.call_model(
-            model=config.MODEL,
+            model=models.chat_model(),
             messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": message}],
             format=MedicineSuggestions.model_json_schema(),
             options={"temperature": temperature, "num_ctx": num_ctx},
@@ -225,4 +225,4 @@ def suggest(findings, conditions, *, temperature=0.2, num_ctx=config.DEFAULT_CON
                        "medicines": medicines, "note": note})
     general = [c for c in (clean(x) for x in reply.general_cautions) if c]
     return {"conditions": result, "general_cautions": general, "doses_removed": removed,
-            "allergies": sorted(stated_allergies(findings)), "model": config.MODEL}
+            "allergies": sorted(stated_allergies(findings)), "model": models.chat_model()}

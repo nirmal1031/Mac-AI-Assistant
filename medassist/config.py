@@ -5,7 +5,8 @@ from pathlib import Path
 
 APP_NAME = "MedAssist"
 
-# Local Ollama model used for chat.
+# Default local Ollama model, for text and images. An administrator can choose a larger local
+# model on the Settings page (medassist/core/models.py); code asks models.chat_model().
 MODEL = "qwen3.5:9b"  # never an Ollama ":cloud" model: those run on ollama.com, off this Mac
 
 DEFAULT_TEMPERATURE = 0.7
@@ -19,9 +20,6 @@ DEFAULT_CONTEXT_WINDOW = 8192
 # the time limit, so a runaway gets the clearer "ran too long" message.
 MAX_ANSWER_TOKENS = 4096
 MAX_ANSWER_TOKENS_THINKING = 8192
-
-# Model used to read clinical images. Must have Ollama's "vision" capability.
-VISION_MODEL = MODEL
 
 # On-device speech-to-text (mlx-whisper, Apple Silicon only). Downloaded on first use.
 WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"

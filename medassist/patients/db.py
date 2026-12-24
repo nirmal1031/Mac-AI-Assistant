@@ -672,6 +672,12 @@ class PatientDB:
         with self._lock, self._db:
             self._audit("export", "dashboard", detail=f"downloaded the cohort table ({patients} patients)")
 
+    @needs("choose_model")
+    def record_model_change(self, old, new):
+        """Log a change of the local model every user's assessments now come from."""
+        with self._lock, self._db:
+            self._audit("change", "setting", "model", detail=f"model {old} -> {new}")
+
     @needs("view_patients")
     def record_dashboard_view(self, detail="opened the cohort dashboard"):
         with self._lock, self._db:

@@ -1,6 +1,7 @@
 """Streamlit entry point: page setup, sign-in, and navigation. Each page lives in medassist/ui/pages/."""
 
 from datetime import date
+from pathlib import Path
 
 import streamlit as st
 
@@ -9,7 +10,10 @@ from medassist.auth.roles import can
 from medassist.ui.auth import require_login
 from medassist.ui.common import get_session_db, render_footer
 
-st.set_page_config(page_title=config.APP_NAME, page_icon="🩺", layout="wide")
+# The app icon (drawn by scripts/make_icon.py), in the browser tab and above the sidebar.
+ICON = str(Path(__file__).resolve().parent / "medassist" / "ui" / "assets" / "icon.png")
+st.set_page_config(page_title=config.APP_NAME, page_icon=ICON, layout="wide")
+st.logo(ICON, size="large")
 
 PAGES = "medassist/ui/pages"
 

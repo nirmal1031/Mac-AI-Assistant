@@ -63,6 +63,7 @@ pyinstaller_cmd = [
     "--onedir",
     "--windowed",
     "--name=MedAssist",
+    "--icon=assets/MedAssist.icns",  # drawn by scripts/make_icon.py
     *cli_datas,
     *cli_hidden,
     "--copy-metadata=streamlit",
