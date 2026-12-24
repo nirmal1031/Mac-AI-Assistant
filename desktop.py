@@ -1,4 +1,6 @@
+import multiprocessing
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -11,6 +13,29 @@ from medassist import config
 
 
 APP_URL = "http://localhost:8501"
+
+# The exact command Python's multiprocessing runs in a new copy of the program to start its
+# resource tracker (voice transcription starts one). In the bundled app that copy is MedAssist
+# itself. Only this exact form is accepted, and its one number is the only input used.
+RESOURCE_TRACKER_COMMAND = re.compile(r"from multiprocessing\.resource_tracker import main;main\((\d+)\)")
+
+
+def run_multiprocessing_helper():
+    """If this process is multiprocessing's resource tracker, run it and exit, never opening the app.
+
+    PyInstaller's freeze_support() does this too, but only when the helper's interpreter flags
+    match its expectations exactly; this check doesn't depend on them. Nothing from the command
+    line is executed: the tracker is called directly with the pipe number Python passed.
+    """
+    if "-c" not in sys.argv:
+        return
+    position = sys.argv.index("-c")
+    command = sys.argv[position + 1] if position + 1 < len(sys.argv) else ""
+    match = RESOURCE_TRACKER_COMMAND.fullmatch(command)
+    if match:
+        from multiprocessing.resource_tracker import main as resource_tracker
+        resource_tracker(int(match.group(1)))
+        sys.exit()
 
 
 def enable_microphone_then_load(window):
@@ -100,7 +125,28 @@ def run_streamlit():
     bootstrap.load_config_options(flag_options=flag_options)
     bootstrap.run(app_script_path, False, [], flag_options)
 
+STARTING_PAGE = "<p style='font-family: -apple-system; margin: 2em'>Starting MedAssist…</p>"
+SERVER_FAILED_PAGE = ("<div style='font-family: -apple-system; margin: 2em'><h3>MedAssist couldn't start</h3>"
+                      "<p>Its internal server didn't respond within 15 seconds. Quit MedAssist and open it "
+                      "again. If this keeps happening, restart the Mac.</p></div>")
+
+
+def app_already_running():
+    """True if a MedAssist server already answers on this Mac's port 8501."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8501/_stcore/health", timeout=1) as response:
+            return response.status == 200
+    except Exception:
+        return False
+
+
 def main ():
+    # One MedAssist at a time. A copy started while one is running would only open a second
+    # window on the same server (see freeze_support below), so it leaves instead.
+    if app_already_running():
+        print("MedAssist is already running; not opening a second window.")
+        return
+
     # Ensure Homebrew binary path is available to Python subprocesses
     os.environ["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:{os.environ.get('PATH', '')}"
 
@@ -110,12 +156,17 @@ def main ():
     # Start Ollama if it is not currently running
     if not is_ollama_running():
         print("starting Ollama background service...")
-        ollama_process = subprocess.Popen(
-            ["ollama", "serve"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
-        )
-        we_started_ollama = True
+        try:
+            ollama_process = subprocess.Popen(
+                ["ollama", "serve"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+            we_started_ollama = True
+        except OSError as e:
+            # Not installed or not runnable: open the app anyway; its pages explain that the
+            # model isn't available, which is clearer than an app that never opens.
+            print(f"Could not start Ollama ({e}); continuing without it.")
 
         # Wait up to 10 seconds for Ollama API to accept connections
         for _ in range(10):
@@ -130,7 +181,7 @@ def main ():
 
     # Wait for Streamlit server port to become active before opening window
     print("Waiting for local server on port 8501...")
-    wait_for_server("http://127.0.0.1:8501")
+    server_up = wait_for_server("http://127.0.0.1:8501")
 
     # allow server time to initialize
     time.sleep(2)
@@ -141,15 +192,19 @@ def main ():
     # create standalone macod desktop window
     window = webview.create_window(
         title=config.APP_NAME,
-        html="<p style='font-family: -apple-system; margin: 2em'>Starting MedAssist…</p>",
+        html=STARTING_PAGE if server_up else SERVER_FAILED_PAGE,
         width=1200,
         height=800,
         resizable=True
     )
 
     # start webview loop (blocks until window is closed); the app page loads once the
-    # microphone is enabled
-    webview.start(enable_microphone_then_load, window)
+    # microphone is enabled. If the server never started, the window explains instead of
+    # waiting on "Starting MedAssist…" for ever.
+    if server_up:
+        webview.start(enable_microphone_then_load, window)
+    else:
+        webview.start()
 
     # Process Cleanup on App Exit
     print("Closing app and terminating backgroung processes....")
@@ -158,4 +213,10 @@ def main ():
         ollama_process.terminate()
 
 if __name__== "__main__":
+    # In the bundled app, Python's helper processes (e.g. multiprocessing's resource tracker,
+    # which voice transcription starts) are new copies of this executable. freeze_support()
+    # lets PyInstaller run the helper's code and exit; without it the copy ran main() and
+    # opened a second MedAssist window after every recording (found in testing of v2.3.0).
+    run_multiprocessing_helper()
+    multiprocessing.freeze_support()
     main()
