@@ -21,10 +21,11 @@ MAX_CHARTS = 8
 MAX_VISITS = 25
 
 
-class _ReportPDF(FPDF):
-    def __init__(self, report):
+class MedAssistPDF(FPDF):
+    """An A4 PDF with MedAssist's fonts: Arial Unicode on macOS, Latin-1 core fonts elsewhere."""
+
+    def __init__(self, title):
         super().__init__(format="A4")
-        self.report = report
         self.set_auto_page_break(auto=True, margin=18)
         self.set_margins(15, 15, 15)
         if UNICODE_FONT.exists() and BOLD_FONT.exists():
@@ -33,7 +34,7 @@ class _ReportPDF(FPDF):
             self.family, self.unicode = "Body", True
         else:
             self.family, self.unicode = "helvetica", False
-        self.set_title(report["title"])
+        self.set_title(title)
         self.set_creator("MedAssist")
 
     def text_of(self, value):
@@ -43,6 +44,12 @@ class _ReportPDF(FPDF):
         # Core PDF fonts only cover Latin-1.
         text = text.replace("–", "-").replace("—", "-").replace("·", "-").replace("’", "'")
         return text.encode("latin-1", "replace").decode("latin-1")
+
+
+class _ReportPDF(MedAssistPDF):
+    def __init__(self, report):
+        super().__init__(report["title"])
+        self.report = report
 
     def header(self):
         self.set_font(self.family, "", 8)

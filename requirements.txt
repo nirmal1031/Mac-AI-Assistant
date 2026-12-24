@@ -6,3 +6,4 @@ sqlcipher3-wheels>=0.5.7  # SQLCipher-encrypted SQLite for the patient database
 keyring>=25.0  # stores the database key in the macOS Keychain
 argon2-cffi>=23.1  # password hashing for user accounts
 fpdf2>=2.8  # health report PDFs
+Pillow>=10.1  # exercise pictures: ImageFont.load_default(size=...) needs 10.1+

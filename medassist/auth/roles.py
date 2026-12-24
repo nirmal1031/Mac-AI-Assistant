@@ -17,6 +17,7 @@ PERMISSIONS = {
     "edit_records": CLINICIANS,          # patients, visits, symptoms, vitals, files, clinical notes
     "save_assessments": CLINICIANS,
     "create_reports": CLINICIANS,        # build, save and download a patient's health report (PDF)
+    "print_exercise_charts": CLINICIANS,  # a patient's exercise chart (PDF), to hand to the patient
     "export_patients": {"doctor"},
     "delete_patients": {"doctor"},
     "import_synthetic": {"doctor"},

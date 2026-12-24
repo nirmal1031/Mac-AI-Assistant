@@ -34,6 +34,10 @@ datas += pkg_datas
 binaries += pkg_binaries
 hiddenimports += pkg_hidden + collect_submodules('fontTools.ttLib.tables') + ['fontTools.subset', 'altair']
 
+# Exercise pictures are drawn with Pillow: ImageDraw, and ImageFont's built-in scalable font, which
+# needs the FreeType extension. The exercise chart reads clinicians' photos with ImageOps.
+hiddenimports += ['PIL.Image', 'PIL.ImageDraw', 'PIL.ImageFont', 'PIL.ImageOps', 'PIL._imagingft']
+
 # Additional hidden imports required for runtime
 hiddenimports.extend([
     'streamlit.web.bootstrap',
