@@ -14,14 +14,12 @@ library = get_library()
 
 # --- Download --------------------------------------------------------------
 st.subheader("Add a topic")
-st.info(
-    "Downloading sends only the topic you type to Europe PMC (EMBL-EBI), which covers PubMed, "
-    "PubMed Central and European patents. **Never type patient details here.** "
-    "Searching the library afterwards works offline.",
-    icon="🔒",
-)
 with st.form("download"):
     topic = st.text_input("Topic", placeholder="e.g. community-acquired pneumonia", key="lit_topic")
+    # Next to the field it's about, rather than in a box at the top of the page.
+    st.caption("🔒 Only this topic is sent online, to Europe PMC (EMBL-EBI: PubMed, PubMed Central and "
+               "European patents). **Never type patient details here.** Searching the library afterwards "
+               "works offline.")
     kinds = st.multiselect("Include", list(KINDS), default=list(KINDS))
     per_kind = st.number_input("Maximum per type", min_value=10, max_value=1000, value=100, step=10)
     submitted = st.form_submit_button("Download", type="primary")

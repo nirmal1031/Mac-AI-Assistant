@@ -52,7 +52,9 @@ def stored_count():
 def test_empty_library_explains_what_to_do():
     page = open_page()
     assert any("library is empty" in m.value for m in page.markdown)
-    assert "Never type patient details here" in page.info[0].value
+    # A caption by the Topic field, not a box at the top of the page (user feedback).
+    assert any("Never type patient details here" in c.value for c in page.caption)
+    assert not page.info
 
 
 def test_download_adds_articles_and_patents():

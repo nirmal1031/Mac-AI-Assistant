@@ -7,21 +7,21 @@ from medassist.auth.roles import can
 from medassist.reports import review as record_review
 from medassist.reports.builder import build_report
 from medassist.reports.pdf import render_pdf
-from medassist.ui.common import current_role, get_session_db, patient_label
+from medassist.ui.common import DECISION_SUPPORT, current_role, footer_note, get_session_db, patient_label, stop
 from medassist.ui.report_view import show_report
 
 PERIODS = {3: "3 months", 6: "6 months", 12: "1 year", 24: "2 years", 60: "5 years", 120: "10 years"}
 
 st.title("📄 Health Reports")
-st.warning("Decision support only, not a diagnosis. Reports are built on this Mac from the patient's record; "
-           "the AI review runs on the local model.", icon="⚠️")
+footer_note(DECISION_SUPPORT + " Reports are built on this Mac from the patient's record, and the AI "
+            "review runs on the local model.")
 
 db = get_session_db()
 role = current_role()
 patients = db.list_patients()
 if not patients:
     st.info("No patients yet. Add or import patients on the Patients page.")
-    st.stop()
+    stop()
 
 by_id = {p["id"]: p for p in patients}
 # Start from the patient open on the Patients page, if any.
@@ -37,7 +37,7 @@ months = c2.select_slider("Period", list(PERIODS), value=24, format_func=PERIODS
 with_review = c3.toggle("Include an AI review", help="The local model summarises the record, trends and "
                         "concerns, and suggests follow-up and exercise. About 30–60 seconds.", key="report_ai")
 if patient_id is None:
-    st.stop()
+    stop()
 
 if st.button("Build report", type="primary", key="build_report"):
     report = build_report(db, patient_id, months=months)

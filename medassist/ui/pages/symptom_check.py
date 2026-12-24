@@ -5,17 +5,13 @@ from medassist.core import assessment, red_flags, safety
 from medassist.patients.db import PatientDBError
 from medassist.patients.keystore import KeystoreError
 from medassist.auth.roles import can
-from medassist.ui.common import current_role, get_library, get_session_db, patient_label
+from medassist.ui.common import DECISION_SUPPORT, current_role, footer_note, get_library, get_session_db, patient_label
 from medassist.voice import transcribe
 
 LIKELIHOOD_BADGE = {"high": "🔴 High", "moderate": "🟠 Moderate", "low": "🟢 Low"}
 
 st.title("🩺 Symptom Check")
-st.warning(
-    "Decision support only, not a diagnosis. Every suggestion must be confirmed by a "
-    "qualified clinician. Use synthetic or de-identified data during development.",
-    icon="⚠️",
-)
+footer_note(DECISION_SUPPORT + " Use synthetic or de-identified data during development.")
 
 st.session_state.setdefault("symptom_text", "")
 st.session_state.setdefault("transcribed_audio", set())
