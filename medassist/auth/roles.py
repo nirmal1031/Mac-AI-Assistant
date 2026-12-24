@@ -16,6 +16,8 @@ PERMISSIONS = {
     # assess like other clinicians.
     "edit_records": CLINICIANS,          # patients, visits, symptoms, vitals, files, clinical notes
     "save_assessments": CLINICIANS,
+    # Medicines commonly used for Symptom Check's possible conditions (no doses), for prescribers.
+    "suggest_medicines": {"doctor", "nurse"},
     "create_reports": CLINICIANS,        # build, save and download a patient's health report (PDF)
     "print_exercise_charts": CLINICIANS,  # a patient's exercise chart (PDF), to hand to the patient
     "export_patients": {"doctor"},
